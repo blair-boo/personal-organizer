@@ -21,8 +21,9 @@
 //
 // Tabelas com chave estrangeira são regravadas em várias passadas: a que falha
 // por FK espera as outras e tenta de novo, sem precisar conhecer a ordem.
-// Ambiente: R2_BUCKET e RCLONE_CONFIG_R2_* (iguais ao backup).
+// Ambiente: R2_BUCKET, RCLONE_CONFIG_R2_* e BACKUP_SENHA (iguais ao backup).
 
+import { configurarRaizCifrada } from './cripto-backup.mjs';
 import { createReadStream } from 'node:fs';
 import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -244,7 +245,9 @@ async function restaurarArquivos(base, chave, raizR2, tmp) {
 async function principal() {
   const opcoes = lerArgumentos(process.argv.slice(2));
   if (!process.env.R2_BUCKET) throw new Error('Variável de ambiente ausente: R2_BUCKET');
-  const raizR2 = `r2:${process.env.R2_BUCKET}`;
+  // Com BACKUP_SENHA lê o backup criptografado; sem ela, só os backups antigos, sem criptografia.
+  const raizR2 = configurarRaizCifrada() ?? `r2:${process.env.R2_BUCKET}`;
+  if (!process.env.BACKUP_SENHA) console.log('Aviso: sem BACKUP_SENHA, lendo os backups antigos sem criptografia.');
   const tmp = await mkdtemp(path.join(tmpdir(), 'restaurar-'));
   try {
     const caminho = await descobrirBackup(raizR2, opcoes.backup);

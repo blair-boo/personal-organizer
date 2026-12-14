@@ -1,6 +1,7 @@
 // Backup do Supabase para o Cloudflare R2 (rodado por .github/workflows/backup.yml).
 //
-// Layout no bucket do R2:
+// Tudo vai criptografado (conteúdo e nomes) para <bucket>/cripto/, pelo remoto
+// crypt do rclone com a senha BACKUP_SENHA (ver cripto-backup.mjs). Layout dentro dele:
 //   db/semanal/AAAA-MM-DD/<tabela>.json   4 mais novos (todo domingo)
 //   db/mensal/AAAA-MM/<tabela>.json       4 mais novos (primeiro domingo do mês)
 //   storage/<bucket>/<caminho>            espelho único dos arquivos do Storage
@@ -27,6 +28,7 @@
 // de ambiente RCLONE_CONFIG_R2_*, sem arquivo).
 
 import { execFile } from 'node:child_process';
+import { configurarRaizCifrada } from './cripto-backup.mjs';
 import { createWriteStream } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -349,7 +351,9 @@ async function principal() {
   if (faltando.length > 0) throw new Error(`Variáveis de ambiente ausentes: ${faltando.join(', ')}`);
   const base = process.env.SUPABASE_URL.replace(/\/$/, '');
   const chave = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const raizR2 = `r2:${process.env.R2_BUCKET}`;
+  // Nunca grava backup sem criptografia (ver cripto-backup.mjs).
+  const raizR2 = configurarRaizCifrada();
+  if (!raizR2) throw new Error('Variável de ambiente ausente: BACKUP_SENHA (o backup só é gravado criptografado).');
   const hoje = new Date();
 
   const tmp = await mkdtemp(path.join(tmpdir(), 'backup-'));

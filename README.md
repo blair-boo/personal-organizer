@@ -207,6 +207,9 @@ O workflow `.github/workflows/backup.yml` roda todo domingo (06:00 UTC, 03:00 em
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | token do R2 com Object Read & Write restrito ao bucket de backup |
 | `R2_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
 | `R2_BUCKET` | opcional: se não existir, usa `personal-organizer-backup` |
+| `BACKUP_SENHA` | senha da criptografia do backup. Guarde também fora do GitHub: sem ela o backup não pode ser lido |
+
+**Criptografia:** o backup vai cifrado (conteúdo e nomes de arquivo) para a pasta `cripto/` do bucket, pelo remoto `crypt` do rclone com a senha `BACKUP_SENHA` (`scripts/cripto-backup.mjs`). Sem a senha o workflow falha, em vez de gravar sem criptografia. Para restaurar ou verificar à mão, defina `BACKUP_SENHA` junto com as variáveis do R2. Os backups gravados antes de 12/2026 estão sem criptografia nas pastas `db/` e `storage/` da raiz do bucket: depois do primeiro backup criptografado verificado, apague essas duas pastas no painel do Cloudflare.
 
 **O que fica no bucket**
 
@@ -226,7 +229,7 @@ Tabelas e buckets são descobertos no próprio Supabase a cada execução, entã
 
 **Aba Settings → Backup:** lista os backups que existem hoje (os já apagados pela retenção não aparecem), mostra o próximo backup e o tamanho do bucket. O navegador não alcança o R2, então no fim de cada execução o workflow publica esse resumo na tabela `backup_status` do Supabase (migration `0016_backup_status.sql`) e a aba lê de lá. Se a tabela não existir, o backup continua funcionando e o workflow só registra um aviso. O tamanho mostrado é o do fim do último backup, não o do instante. A data do próximo backup é calculada no app a partir do cron (`src/lib/backup.ts`); se mudar o horário em `backup.yml`, mude lá também.
 
-**Verificação semanal:** logo depois de gravar, o workflow lê o backup de volta do R2 e confere a integridade (JSON legível e contagem de linhas igual à do `manifest.json`). Se algo estiver errado, o workflow fica vermelho. Dá pra rodar à mão: `node scripts/restaurar-supabase.mjs --verificar` (com `R2_BUCKET` e `RCLONE_CONFIG_R2_*` no ambiente).
+**Verificação semanal:** logo depois de gravar, o workflow lê o backup de volta do R2 e confere a integridade (JSON legível e contagem de linhas igual à do `manifest.json`). Se algo estiver errado, o workflow fica vermelho. Dá pra rodar à mão: `node scripts/restaurar-supabase.mjs --verificar` (com `R2_BUCKET`, `RCLONE_CONFIG_R2_*` e `BACKUP_SENHA` no ambiente).
 
 **Restaurar** (`scripts/restaurar-supabase.mjs`)
 1. Aplique as migrations (`supabase/migrations`, inclusive buckets e policies) no projeto Supabase de destino. O backup guarda os dados, não o schema, e também não guarda os usuários do Auth: crie o login no destino.
