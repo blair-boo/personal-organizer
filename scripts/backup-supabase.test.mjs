@@ -155,8 +155,8 @@ describe('montarStatus', () => {
 
 describe('novas tentativas no Supabase', () => {
   it('tenta de novo em limite de conexões e falha passageira, nunca em erro do pedido', () => {
-    expect([429, 502, 503, 504].every(deveTentarDeNovo)).toBe(true);
-    expect([400, 401, 403, 404, 500].some(deveTentarDeNovo)).toBe(false);
+    expect([429, 500, 502, 503, 504].every(deveTentarDeNovo)).toBe(true);
+    expect([400, 401, 403, 404].some(deveTentarDeNovo)).toBe(false);
   });
 
   it('espera cada vez mais', () => {

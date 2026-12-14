@@ -147,7 +147,7 @@ export function cabecalhos(chave) {
 
 /** Respostas que valem nova tentativa: limite de conexões (429) e falhas passageiras do servidor. */
 export function deveTentarDeNovo(status) {
-  return status === 429 || status === 502 || status === 503 || status === 504;
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
 }
 
 /** Espera antes da tentativa seguinte: 1 s, 2 s, 4 s, 8 s... */
