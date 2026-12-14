@@ -1,0 +1,25 @@
+# Atualizações automáticas (Dependabot). As de segurança chegam assim que saem, ligadas em
+# Settings > Advanced Security. Aqui ficam as de rotina: uma PR por semana para cada tipo,
+# com tudo agrupado, sempre contra o main-po.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: main-po
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      dependencias:
+        patterns: ['*']
+        update-types: [minor, patch]
+
+  # As actions ficam fixadas por commit (mais seguro); o Dependabot troca o commit quando sai versão nova.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main-po
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

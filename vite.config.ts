@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import { defineConfig } from 'vitest/config';
+import { loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -9,12 +11,49 @@ const BASE_PATH = '/personal-organizer/';
 // bundle da app). Manter em sincronia com src/config.ts.
 const APP_NAME = 'Personal Organizer';
 
-export default defineConfig(({ command }) => ({
+/**
+ * Content Security Policy do app publicado (só no build: o modo dev injeta scripts inline do Vite).
+ * Limita de onde o navegador aceita carregar script e para onde o app pode mandar dados: o próprio
+ * app, o Supabase do projeto e o Google (login e Drive da exportação de planilha). O script inline
+ * do index.html (tema antes do 1º paint) entra pelo hash, calculado aqui a cada build.
+ * GitHub Pages não deixa configurar cabeçalho HTTP, por isso vai como <meta>.
+ */
+function politicaDeSeguranca(urlSupabase: string): Plugin {
+  const supabase = urlSupabase ? new URL(urlSupabase).origin : 'https://*.supabase.co';
+  return {
+    name: 'politica-de-seguranca',
+    apply: 'build',
+    transformIndexHtml(html) {
+      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+        ([, codigo]) => `'sha256-${createHash('sha256').update(codigo).digest('base64')}'`
+      );
+      const google = 'https://accounts.google.com https://apis.google.com';
+      const diretivas = [
+        "default-src 'self'",
+        `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')} ${google} https://www.gstatic.com`,
+        "style-src 'self' 'unsafe-inline'",
+        `img-src 'self' data: blob: ${supabase} https://*.googleusercontent.com https://www.gstatic.com`,
+        `connect-src 'self' ${supabase} https://accounts.google.com https://www.googleapis.com https://content.googleapis.com`,
+        'frame-src https://accounts.google.com https://docs.google.com https://drive.google.com https://content.googleapis.com',
+        "worker-src 'self' blob:",
+        "font-src 'self' data:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ];
+      const meta = `<meta http-equiv="Content-Security-Policy" content="${diretivas.join('; ')}" />`;
+      return html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    ${meta}`);
+    },
+  };
+}
+
+export default defineConfig(({ command, mode }) => ({
   // Hora do build, mostrada em Settings > App pra saber qual versão está rodando.
   define: { __BUILD_ISO__: JSON.stringify(new Date().toISOString()) },
   base: command === 'build' ? BASE_PATH : '/',
   plugins: [
     react(),
+    politicaDeSeguranca(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL ?? ''),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-32.png'],
