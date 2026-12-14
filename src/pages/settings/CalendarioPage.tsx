@@ -14,7 +14,7 @@ import {
   useRenomearCalendarioFeed,
   urlFeedCalendario,
 } from '../../hooks/useCalendarioDocumentos';
-import { useDocumentosPessoas } from '../../hooks/useDocumentos';
+import { usePessoasVisiveis } from '../../hooks/useDocumentos';
 import type { CalendarioFeed, PessoaDocumentos } from '../../types';
 
 function nomesPessoas(feed: CalendarioFeed): string {
@@ -90,7 +90,8 @@ function FormularioFeed({
 
 export function CalendarioPage() {
   const { data: feeds, isLoading } = useCalendarioFeeds();
-  const { data: pessoas } = useDocumentosPessoas();
+  // Só as pessoas que este login enxerga: o link nunca mostra documentos de outra (migration 0037).
+  const { data: pessoas } = usePessoasVisiveis();
   const criar = useCriarCalendarioFeed();
   const atualizarPessoas = useAtualizarPessoasFeed();
   const renomear = useRenomearCalendarioFeed();

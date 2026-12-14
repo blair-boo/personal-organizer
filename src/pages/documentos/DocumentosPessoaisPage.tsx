@@ -29,9 +29,9 @@ import {
   useDocumentoAnexos,
   useDocumentoLocaisRenovacao,
   useDocumentos,
-  useDocumentosPessoas,
   useExcluirDocumento,
   useExcluirPessoaDocumentos,
+  usePessoasVisiveis,
   useProximosVencimentosPessoais,
   useRemoverAnexoDocumento,
   useRenomearDocumento,
@@ -1233,7 +1233,8 @@ function AbasPessoas({
 }
 
 export function DocumentosPessoaisPage() {
-  const { data: pessoas, isLoading } = useDocumentosPessoas();
+  // Só as pessoas que este login enxerga; criar, renomear e excluir pessoas é do admin (migration 0037).
+  const { data: pessoas, isLoading, isError, admin } = usePessoasVisiveis();
   const criarPessoa = useCriarPessoaDocumentos();
   const renomearPessoa = useRenomearPessoaDocumentos();
   const excluirPessoa = useExcluirPessoaDocumentos();
@@ -1314,11 +1315,13 @@ export function DocumentosPessoaisPage() {
       <ResumoVencimentos onSelecionarPessoa={setPessoaAtualId} />
       {isLoading ? (
         <p>Carregando…</p>
+      ) : isError ? (
+        <p className="hierarquia-vazio">Não foi possível carregar as pessoas. Tente de novo.</p>
       ) : (
         <AbasPessoas
           pessoas={pessoas ?? []}
           pessoaAtualId={pessoaAtualId}
-          modoEdicao={modoEdicao}
+          modoEdicao={modoEdicao && admin}
           renomeacoes={renomeacoes}
           exclusoes={exclusoes}
           onSelecionar={setPessoaAtualId}

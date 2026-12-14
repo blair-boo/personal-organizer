@@ -1,4 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { useAuth } from '../auth/AuthContext';
+import { pessoasVisiveis } from '../lib/pessoasVisiveis';
+import { useMeuPerfil } from './usePermissoes';
 import { supabase } from '../lib/supabaseClient';
 import { executarOuEnfileirar } from '../lib/offline/executarOuEnfileirar';
 import { caminhoAnexoDocumento } from '../lib/storage';
@@ -165,6 +169,29 @@ export function useExcluirPessoaDocumentos() {
 }
 
 /** Quem faz parte de cada casal (um casal junta duas pessoas). */
+/**
+ * Pessoas de Documentos > Pessoais que quem está usando o app enxerga (a própria, os casais dela e,
+ * para o admin, quem não tem login). Ver src/lib/pessoasVisiveis.ts.
+ */
+export function usePessoasVisiveis() {
+  const { session } = useAuth();
+  const pessoas = useDocumentosPessoas();
+  const membros = useCasalMembros();
+  const perfil = useMeuPerfil();
+  const usuarioId = session?.user.id;
+  const admin = perfil.data?.papel === 'admin';
+  const data = useMemo(
+    () => (pessoas.data && membros.data ? pessoasVisiveis(pessoas.data, membros.data, usuarioId, admin) : undefined),
+    [pessoas.data, membros.data, usuarioId, admin]
+  );
+  return {
+    data,
+    admin,
+    isLoading: pessoas.isLoading || membros.isLoading || perfil.isLoading,
+    isError: pessoas.isError || membros.isError,
+  };
+}
+
 export function useCasalMembros() {
   return useQuery({
     queryKey: ['documentos_casal_membros'],
