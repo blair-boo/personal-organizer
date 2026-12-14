@@ -24,7 +24,7 @@ function politicaDeSeguranca(urlSupabase: string): Plugin {
     name: 'politica-de-seguranca',
     apply: 'build',
     transformIndexHtml(html) {
-      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+      const hashes = [...html.matchAll(/<script\s*>([\s\S]*?)<\/script[^>]*>/gi)].map(
         ([, codigo]) => `'sha256-${createHash('sha256').update(codigo).digest('base64')}'`
       );
       const google = 'https://accounts.google.com https://apis.google.com';
