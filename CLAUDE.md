@@ -145,6 +145,8 @@ Apartamento e Documentos abrem sem internet; Finanças abre só para leitura (RE
 - Domínio externo novo (script, API, imagem, iframe) precisa entrar na Content Security Policy
   (`politicaDeSeguranca` em `vite.config.ts`), senão o navegador bloqueia no app publicado.
 - Função `security definer` nova: `set search_path = public` e `revoke ... from public, anon`.
+- Tabela nova em `public` também leva a policy restritiva `exige_mfa` (migration 0038): quem tem app
+  autenticador só acessa com sessão que passou pelo código (aal2).
 
 ## Feedback, erros e estados
 

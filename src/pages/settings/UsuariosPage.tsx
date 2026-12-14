@@ -30,6 +30,7 @@ import { resolverUso } from '../../lib/iconesUsos';
 import { alternarPermissao, ICONES_PERMISSAO, linhasDePermissao, permissaoDe, type CampoPermissao, type Permissoes } from '../../lib/permissoesAbas';
 import { emailValido, nomeDoUsuario, ordenarUsuarios, pessoaDoUsuario, pessoasParaVincular, podeEditarUsuario, podeExcluirUsuario, ROTULO_PAPEL } from '../../lib/usuarios';
 import type { PapelUsuario, Perfil, PessoaDocumentos, UsoIcone } from '../../types';
+import { AutenticadoresSecao } from './AutenticadoresSecao';
 import { CompartilharFinancas } from './CompartilharFinancas';
 
 function ConvidarModal({ onFechar }: { onFechar: () => void }) {
@@ -280,7 +281,7 @@ function PermissoesAbas({ usuarioId, nome, onFechar }: { usuarioId: string; nome
           </tbody>
         </table>
       )}
-      <p className="conta-detalhe">Quem não tem linha nesta tabela não vê nem edita nada. Admin vê e edita tudo. Ao marcar uma aba principal, a escolha vale para as subabas, que podem ser ajustadas depois. Vale só no app: o banco ainda não trava por aba.</p>
+      <p className="conta-detalhe">Quem não tem linha nesta tabela não vê nem edita nada. Admin vê e edita tudo. Ao marcar uma aba principal, a escolha vale para as subabas, que podem ser ajustadas depois.</p>
     </div>
   );
 }
@@ -298,6 +299,7 @@ function UsuarioLinha({ perfil, pessoa, pessoas, souAdmin, ehVoce }: { perfil: P
   const [editando, setEditando] = useState(false);
   const [escolhendoIcone, setEscolhendoIcone] = useState(false);
   const [permissoesAbertas, setPermissoesAbertas] = useState(false);
+  const [duasEtapasAberta, setDuasEtapasAberta] = useState(false);
 
   const nome = nomeDoUsuario(perfil, pessoa);
   const podeEditar = podeEditarUsuario(souAdmin, ehVoce);
@@ -430,6 +432,11 @@ function UsuarioLinha({ perfil, pessoa, pessoas, souAdmin, ehVoce }: { perfil: P
               Permissões
             </button>
           ))}
+        {ehVoce && (
+          <button type="button" onClick={() => setDuasEtapasAberta((aberto) => !aberto)} aria-expanded={duasEtapasAberta} title="Verificação em duas etapas" aria-label="Verificação em duas etapas">
+            Duas etapas
+          </button>
+        )}
         {podeEditar && (
           <button type="button" className="btn-icone" onClick={() => setEditando(true)} title={`Editar ${nome}`} aria-label={`Editar ${nome}`}>
             <IconeFuncao funcao="editar" />
@@ -443,6 +450,7 @@ function UsuarioLinha({ perfil, pessoa, pessoas, souAdmin, ehVoce }: { perfil: P
       </div>
 
       {permissoesAbertas && souAdmin && <PermissoesAbas usuarioId={perfil.usuario_id} nome={nome} onFechar={() => setPermissoesAbertas(false)} />}
+      {duasEtapasAberta && ehVoce && <AutenticadoresSecao admin={perfil.papel === 'admin'} onFechar={() => setDuasEtapasAberta(false)} />}
       {editando && <EditarUsuarioModal perfil={perfil} pessoa={pessoa} ehVoce={ehVoce} onFechar={() => setEditando(false)} />}
       {escolhendoIcone && pessoa && (
         <ModalIcone
