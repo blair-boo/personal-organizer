@@ -51,6 +51,21 @@ cada push na branch de desenvolvimento. Antes do primeiro deploy:
 
 O app fica em `https://<seu-usuario>.github.io/personal-organizer/`.
 
+## Permissões no banco
+
+As permissões por aba de **Settings > Usuários** valem também no banco, não só na tela
+(migration `0037_permissoes_no_banco.sql`). Quem não tem "ver" numa aba não lê os dados dela
+nem os arquivos dela pela API, e sem "editar" não grava. Admin vê e edita todas as abas.
+
+- **Documentos pessoais**: cada login vê só os documentos da própria pessoa e dos casais de que faz
+  parte, inclusive o admin. Pessoa sem login fica com o admin.
+- **Pessoas e casais**: todos leem os nomes; só admin cria, apaga e monta casais.
+- **Links de calendário**: cada um vê só os links que criou, e o feed `.ics` só mostra o que o dono
+  do link pode ver.
+- **Arquivos**: os buckets `itens-docs`, `projetos-anexos` e `confidencial` seguem a aba dona da pasta.
+- Finanças tem regra própria, por dono (ver abaixo). Categorias, ícones, cores e configuração das abas
+  continuam abertos a qualquer login.
+
 ## Finanças por pessoa, compartilhamento e Conjunto
 
 Cada login tem as próprias finanças: contas, importações, lançamentos e banco de

@@ -1,9 +1,10 @@
 import { ABAS_PADRAO, type AbaPadrao, type GrupoAbas } from './abas';
 
 /**
- * Permissões por aba (Settings > Usuários). Valem só na interface: o banco continua aberto a qualquer
- * login autenticado (aplicar no banco está no backlog). Admin vê e edita tudo; para os demais, sem
- * linha é não ver e não editar.
+ * Permissões por aba (Settings > Usuários). Valem na interface e no banco (policies da migration 0037,
+ * função `pode_aba`); Finanças tem regra própria, por dono. Admin vê e edita tudo; para os demais, sem
+ * linha é não ver e não editar. Documentos pessoais têm uma regra a mais, que vale até para o admin:
+ * cada login vê só os da própria pessoa e dos casais dela.
  */
 
 export type CampoPermissao = 'ver' | 'editar';

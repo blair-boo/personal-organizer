@@ -401,7 +401,7 @@ export interface CalendarioFeed {
   incluir_gatos: boolean;
   /** Inclui a próxima execução das tarefas de manutenção (menos diárias e semanais). */
   incluir_tarefas: boolean;
-  /** Pessoas incluídas nesse link. Vazio = todas as pessoas. */
+  /** Pessoas incluídas nesse link. Vazio = todas as que quem criou o link pode ver (calendario_escopo). */
   pessoas: PessoaDocumentos[];
 }
 
