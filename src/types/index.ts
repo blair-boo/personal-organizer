@@ -401,7 +401,7 @@ export interface CalendarioFeed {
   incluir_gatos: boolean;
   /** Inclui a próxima execução das tarefas de manutenção (menos diárias e semanais). */
   incluir_tarefas: boolean;
-  /** Pessoas incluídas nesse link. Vazio = todas as pessoas. */
+  /** Pessoas incluídas nesse link. Vazio = todas as que quem criou o link pode ver (calendario_escopo). */
   pessoas: PessoaDocumentos[];
 }
 
@@ -434,4 +434,20 @@ export interface Perfil {
   /** false enquanto o convite não foi aceito. */
   confirmado: boolean;
   criado_em: string;
+}
+
+/** App autenticador (TOTP) do login atual, para a verificação em duas etapas. */
+export interface Autenticador {
+  id: string;
+  nome: string;
+  confirmado: boolean;
+  criado_em: string;
+}
+
+export interface CadastroAutenticador {
+  id: string;
+  /** Imagem do QR code (data URL de SVG) para ler no app autenticador. */
+  qrCode: string;
+  /** A mesma chave em texto, para digitar no app quando não dá para ler o QR code. */
+  segredo: string;
 }

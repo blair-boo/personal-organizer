@@ -135,6 +135,19 @@ Apartamento e Documentos abrem sem internet; Finanças abre só para leitura (RE
 - Sem internet toda alteração é recusada na hora (`onMutate` em `src/main.tsx`).
   Editar offline com fila é um item do backlog compartilhado, não está feito.
 
+## Segurança
+
+- O repositório é público: nunca commitar chave, senha, token, `.env` nem arquivo pessoal.
+- Tabela nova de Apartamento, Storage, Documentos ou Gatos nasce com as policies da aba dona
+  (`pode_aba('<chave>', false|true)`, migration 0037), nunca com "qualquer login autenticado".
+  Documentos pessoais seguem `pode_documento`/`ve_pessoa` (nem o admin vê os dos outros).
+  Arquivo novo em bucket privado entra em `pode_objeto` pela pasta.
+- Domínio externo novo (script, API, imagem, iframe) precisa entrar na Content Security Policy
+  (`politicaDeSeguranca` em `vite.config.ts`), senão o navegador bloqueia no app publicado.
+- Função `security definer` nova: `set search_path = public` e `revoke ... from public, anon`.
+- Tabela nova em `public` também leva a policy restritiva `exige_mfa` (migration 0038): quem tem app
+  autenticador só acessa com sessão que passou pelo código (aal2).
+
 ## Feedback, erros e estados
 
 - Sucesso e erro sempre com `mostrarToast(...)`, erro formatado por

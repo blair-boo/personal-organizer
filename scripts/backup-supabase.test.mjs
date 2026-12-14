@@ -5,6 +5,8 @@ import {
   chavesAApagar,
   deveGravarMensal,
   deveLimparArquivos,
+  deveTentarDeNovo,
+  esperaDaTentativa,
   limpezaSegura,
   montarStatus,
   planejarStorage,
@@ -148,5 +150,16 @@ describe('montarStatus', () => {
     expect(status.id).toBe(1);
     expect([status.tamanho_total_bytes, status.tamanho_db_bytes]).toEqual([1000, 100]);
     expect([status.tamanho_arquivos_bytes, status.objetos_arquivos]).toEqual([900, 6]);
+  });
+});
+
+describe('novas tentativas no Supabase', () => {
+  it('tenta de novo em limite de conexões e falha passageira, nunca em erro do pedido', () => {
+    expect([429, 500, 502, 503, 504].every(deveTentarDeNovo)).toBe(true);
+    expect([400, 401, 403, 404].some(deveTentarDeNovo)).toBe(false);
+  });
+
+  it('espera cada vez mais', () => {
+    expect([0, 1, 2, 3].map(esperaDaTentativa)).toEqual([1000, 2000, 4000, 8000]);
   });
 });

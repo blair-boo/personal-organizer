@@ -5,7 +5,7 @@
 // servidor da Apple/Google, não um navegador logado), protegido por um token
 // secreto na query string, conferido contra `documentos_calendario_feeds`.
 // Cada feed pode filtrar por um subconjunto de pessoas (nenhuma linha em
-// `documentos_calendario_feed_pessoas` = todas). Só expõe título + pessoa +
+// `documentos_calendario_feed_pessoas` = todas as que o dono do link vê). Só expõe título + pessoa +
 // data: nunca número, campos ou anexos do documento, porque essa URL é mais
 // fácil de vazar que uma sessão logada.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -170,7 +170,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: feed, error: erroFeed } = await supabase
     .from("documentos_calendario_feeds")
-    .select("id, nome, incluir_gatos, incluir_tarefas")
+    .select("id, nome, incluir_gatos, incluir_tarefas, criado_por")
     .eq("token", token)
     .single();
 
@@ -189,25 +189,36 @@ Deno.serve(async (req: Request) => {
 
   const pessoaIds = (pessoasFeed ?? []).map((p) => p.pessoa_id);
 
-  let query = supabase
-    .from("documentos")
-    .select("id, titulo, vencimento_calculada, aviso_dias, pessoa_id, pessoa:documentos_pessoas(nome)")
-    .eq("area", "pessoais")
-    .eq("aviso_vencimento", true)
-    .not("vencimento_calculada", "is", null);
-
-  if (pessoaIds.length > 0) {
-    query = query.in("pessoa_id", pessoaIds);
+  // A chave de serviço passa por cima da RLS: o link só mostra o que o dono dele pode ver no app
+  // (documentos pessoais da própria pessoa e dos casais dela, e as abas liberadas). Ver calendario_escopo.
+  const { data: escopo, error: erroEscopo } = await supabase.rpc("calendario_escopo", { p_usuario: feed.criado_por });
+  if (erroEscopo || !escopo) {
+    return new Response("Erro ao conferir as permissões do link.", { status: 500 });
   }
+  const { pessoas: pessoasPermitidas, gatos: podeVerGatos, tarefas: podeVerTarefas } = escopo as {
+    pessoas: string[];
+    gatos: boolean;
+    tarefas: boolean;
+  };
+  const pessoasDosDocumentos = pessoasPermitidas.filter((id) => pessoaIds.length === 0 || pessoaIds.includes(id));
 
-  const { data, error } = await query;
-
-  if (error) {
-    return new Response("Erro ao buscar vencimentos.", { status: 500 });
+  let data: LinhaVencimento[] = [];
+  if (pessoasDosDocumentos.length > 0) {
+    const resposta = await supabase
+      .from("documentos")
+      .select("id, titulo, vencimento_calculada, aviso_dias, pessoa_id, pessoa:documentos_pessoas(nome)")
+      .eq("area", "pessoais")
+      .eq("aviso_vencimento", true)
+      .not("vencimento_calculada", "is", null)
+      .in("pessoa_id", pessoasDosDocumentos);
+    if (resposta.error) {
+      return new Response("Erro ao buscar vencimentos.", { status: 500 });
+    }
+    data = (resposta.data ?? []) as unknown as LinhaVencimento[];
   }
 
   let eventosGatos: EventoGato[] = [];
-  if (feed.incluir_gatos) {
+  if (feed.incluir_gatos && podeVerGatos) {
     const [gatos, vacinas, vermifugos] = await Promise.all([
       supabase.from("gatos").select("id, nome"),
       supabase.from("gato_vacinas").select("id, gato_id, vacina, data, proxima_data"),
@@ -220,7 +231,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let eventosTarefas: EventoTarefa[] = [];
-  if (feed.incluir_tarefas) {
+  if (feed.incluir_tarefas && podeVerTarefas) {
     const [tarefas, classificacoes, membrosCasal] = await Promise.all([
       supabase
         .from("tarefas_manutencao")
@@ -246,7 +257,7 @@ Deno.serve(async (req: Request) => {
     eventosTarefas = eventosDasTarefas(tarefas.data as LinhaTarefa[], comodos, membros, pessoaIds, hoje);
   }
 
-  const ics = gerarIcs(feed.nome, (data ?? []) as unknown as LinhaVencimento[], eventosGatos, eventosTarefas);
+  const ics = gerarIcs(feed.nome, data, eventosGatos, eventosTarefas);
 
   return new Response(ics, {
     headers: {

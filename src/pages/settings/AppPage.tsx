@@ -19,7 +19,8 @@ function formatarDataHora(data: Date): string {
 export function AppPage() {
   const { confirmar } = useDialogos();
   const { mostrarToast } = useToast();
-  const { online, sincronizando, ultimaSincronizacao, arquivos, armazenamentoProtegido, sincronizarAgora, apagarDadosOffline } = useOffline();
+  const { online, sincronizando, ultimaSincronizacao, arquivos, armazenamentoProtegido, sincronizarAgora, apagarDadosOffline, aparelhoConfiavel, definirAparelhoConfiavel } =
+    useOffline();
   const pendentes = usePendentes();
   const [verificando, setVerificando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -60,6 +61,35 @@ export function AppPage() {
     try {
       await sincronizarAgora({ recarregarTudo });
       mostrarToast(recarregarTudo ? 'Tudo recarregado.' : 'Sincronizado.');
+    } catch (erro) {
+      mostrarToast(mensagemDeErro(erro), 'erro');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function alternarAparelhoConfiavel() {
+    const confiavel = !aparelhoConfiavel;
+    const ok = await confirmar(
+      confiavel
+        ? {
+            titulo: 'Confiar neste aparelho',
+            mensagem:
+              'Os arquivos confidenciais (anexos de documentos, exames e fotos dos gatos, anexos do Storage) passam a ficar guardados neste aparelho para abrir sem internet. Use só em aparelho seu, com bloqueio de tela.',
+            confirmarRotulo: 'Confiar',
+          }
+        : {
+            titulo: 'Deixar de confiar neste aparelho',
+            mensagem: 'Os arquivos confidenciais guardados neste aparelho são apagados agora. Eles continuam no servidor e abrem com internet.',
+            confirmarRotulo: 'Apagar e deixar de confiar',
+            perigoso: true,
+          }
+    );
+    if (!ok) return;
+    setOcupado(true);
+    try {
+      await definirAparelhoConfiavel(confiavel);
+      mostrarToast(confiavel ? 'Aparelho marcado como confiável.' : 'Arquivos confidenciais apagados deste aparelho.');
     } catch (erro) {
       mostrarToast(mensagemDeErro(erro), 'erro');
     } finally {
@@ -143,7 +173,7 @@ export function AppPage() {
       <section>
         <h3>Uso offline</h3>
         <p className="backup-nota">
-          Apartamento e Documentos ficam guardados no aparelho e abrem sem internet, anexos incluídos. Finanças abre só para leitura; alterar e importar precisam de internet.
+          Apartamento e Documentos ficam guardados no aparelho e abrem sem internet, anexos incluídos. Finanças abre só para leitura; alterar e importar precisam de internet. Os arquivos confidenciais só ficam guardados em aparelho marcado como confiável.
         </p>
         <ul className="lista-contas">
           <li>
@@ -157,6 +187,10 @@ export function AppPage() {
             </span>
           </li>
           <li>
+            <span>Aparelho confiável (guarda arquivos confidenciais)</span>
+            <span className="backup-item-info">{aparelhoConfiavel ? 'Sim' : 'Não'}</span>
+          </li>
+          <li>
             <span>Armazenamento protegido contra limpeza</span>
             <span className="backup-item-info">{armazenamentoProtegido === null ? 'Não informado pelo navegador' : armazenamentoProtegido ? 'Sim' : 'Não'}</span>
           </li>
@@ -167,6 +201,14 @@ export function AppPage() {
           </button>
           <button type="button" onClick={() => void sincronizar(true)} disabled={desabilitado || !online}>
             Recarregar tudo
+          </button>
+          <button
+            type="button"
+            className={aparelhoConfiavel ? 'botao-perigoso' : undefined}
+            onClick={() => void alternarAparelhoConfiavel()}
+            disabled={desabilitado}
+          >
+            {aparelhoConfiavel ? 'Deixar de confiar neste aparelho' : 'Confiar neste aparelho'}
           </button>
           <button type="button" className="botao-perigoso" onClick={() => void apagarOffline()} disabled={desabilitado}>
             Apagar dados offline

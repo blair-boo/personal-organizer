@@ -1,6 +1,7 @@
 // Backup do Supabase para o Cloudflare R2 (rodado por .github/workflows/backup.yml).
 //
-// Layout no bucket do R2:
+// Tudo vai criptografado (conteúdo e nomes) para <bucket>/cripto/, pelo remoto
+// crypt do rclone com a senha BACKUP_SENHA (ver cripto-backup.mjs). Layout dentro dele:
 //   db/semanal/AAAA-MM-DD/<tabela>.json   4 mais novos (todo domingo)
 //   db/mensal/AAAA-MM/<tabela>.json       4 mais novos (primeiro domingo do mês)
 //   storage/<bucket>/<caminho>            espelho único dos arquivos do Storage
@@ -27,6 +28,7 @@
 // de ambiente RCLONE_CONFIG_R2_*, sem arquivo).
 
 import { execFile } from 'node:child_process';
+import { configurarRaizCifrada } from './cripto-backup.mjs';
 import { createWriteStream } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -41,7 +43,9 @@ const executar = promisify(execFile);
 const MANTER = 4;
 const PAGINA = 1000;
 const TIMEOUT_MS = 60_000;
-const DOWNLOADS_SIMULTANEOS = 5;
+const DOWNLOADS_SIMULTANEOS = 3;
+// O Storage do Supabase devolve 429 quando recebe conexões demais; tenta de novo com espera crescente.
+const TENTATIVAS = 6;
 
 // --- Regras puras (testadas em backup-supabase.test.mjs) ---------------------
 
@@ -141,13 +145,27 @@ export function cabecalhos(chave) {
   return { apikey: chave, Authorization: `Bearer ${chave}` };
 }
 
-export async function requisitar(url, opcoes = {}) {
-  const resposta = await fetch(url, { ...opcoes, signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!resposta.ok) {
+/** Respostas que valem nova tentativa: limite de conexões (429) e falhas passageiras do servidor. */
+export function deveTentarDeNovo(status) {
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+/** Espera antes da tentativa seguinte: 1 s, 2 s, 4 s, 8 s... */
+export function esperaDaTentativa(tentativa) {
+  return 1000 * 2 ** tentativa;
+}
+
+export async function requisitar(url, opcoes = {}, esperar = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  for (let tentativa = 0; ; tentativa++) {
+    const resposta = await fetch(url, { ...opcoes, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (resposta.ok) return resposta;
     const corpo = (await resposta.text()).slice(0, 300);
+    if (deveTentarDeNovo(resposta.status) && tentativa < TENTATIVAS - 1) {
+      await esperar(esperaDaTentativa(tentativa));
+      continue;
+    }
     throw new Error(`HTTP ${resposta.status} em ${new URL(url).pathname}: ${corpo}`);
   }
-  return resposta;
 }
 
 async function descobrirTabelas(base, chave) {
@@ -349,7 +367,9 @@ async function principal() {
   if (faltando.length > 0) throw new Error(`Variáveis de ambiente ausentes: ${faltando.join(', ')}`);
   const base = process.env.SUPABASE_URL.replace(/\/$/, '');
   const chave = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const raizR2 = `r2:${process.env.R2_BUCKET}`;
+  // Nunca grava backup sem criptografia (ver cripto-backup.mjs).
+  const raizR2 = configurarRaizCifrada();
+  if (!raizR2) throw new Error('Variável de ambiente ausente: BACKUP_SENHA (o backup só é gravado criptografado).');
   const hoje = new Date();
 
   const tmp = await mkdtemp(path.join(tmpdir(), 'backup-'));

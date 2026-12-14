@@ -6,7 +6,7 @@ import { definirPermissoesAtuais } from '../lib/permissoesAtuais';
 
 /**
  * Mantém a trava de gravação em dia com as permissões de quem está usando o app e só deixa abrir a aba
- * em que há permissão de ver. Vale só na interface: o banco continua aberto a qualquer login.
+ * em que há permissão de ver. O banco aplica as mesmas permissões (migration 0037); aqui é só a interface.
  */
 export function GuardaDePermissao({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();

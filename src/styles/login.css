@@ -37,3 +37,32 @@
   font-size: 13px;
   margin: 0;
 }
+
+/* Cadastro do app autenticador (verificação em duas etapas): tela de entrada e Settings > Usuários */
+.mfa-cadastro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mfa-qr {
+  align-self: center;
+  width: 200px;
+  height: 200px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.mfa-chave {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mfa-chave code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}

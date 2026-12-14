@@ -20,6 +20,7 @@ import {
   type ArquivoDesejado,
 } from '../lib/offline/arquivos';
 import { apagarDadosOffline, CHAVE_ULTIMA_SINCRONIZACAO } from '../lib/offline/limpar';
+import { filtrarPelaConfianca, gravarAparelhoConfiavel, idsConfidenciais, lerAparelhoConfiavel } from '../lib/offline/aparelhoConfiavel';
 import { chaveFicaOffline } from '../lib/offline/persistencia';
 import { supabase } from '../lib/supabaseClient';
 import type { UsoIcone } from '../types';
@@ -45,6 +46,10 @@ interface EstadoOffline {
   armazenamentoProtegido: boolean | null;
   sincronizarAgora: (opcoes?: OpcoesSincronizacao) => Promise<void>;
   apagarDadosOffline: () => Promise<void>;
+  /** Só aparelho confiável guarda os arquivos do bucket confidencial (ver aparelhoConfiavel.ts). */
+  aparelhoConfiavel: boolean;
+  /** Marcar baixa os arquivos confidenciais; desmarcar apaga na hora os já guardados. */
+  definirAparelhoConfiavel: (confiavel: boolean) => Promise<void>;
 }
 
 const OfflineContext = createContext<EstadoOffline | null>(null);
@@ -82,6 +87,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const [ultimaSincronizacao, setUltimaSincronizacao] = useState<Date | null>(lerUltimaSincronizacao);
   const [arquivos, setArquivos] = useState({ arquivos: 0, bytes: 0 });
   const [armazenamentoProtegido, setArmazenamentoProtegido] = useState<boolean | null>(null);
+  const [aparelhoConfiavel, setAparelhoConfiavel] = useState(lerAparelhoConfiavel);
 
   const emAndamento = useRef(false);
   const terminouAquecimento = useRef<(() => void) | null>(null);
@@ -91,8 +97,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   const desejadosNoCache = useCallback((): ArquivoDesejado[] => {
     const consultas = queryClient.getQueryCache().getAll().map((q) => ({ queryKey: q.queryKey, data: q.state.data }));
-    return extrairArquivosDasConsultas(consultas);
-  }, [queryClient]);
+    return filtrarPelaConfianca(extrairArquivosDasConsultas(consultas), aparelhoConfiavel);
+  }, [queryClient, aparelhoConfiavel]);
 
   /** Faz o navegador baixar (e o service worker guardar) os ícones usados, que ficam em URL pública estável. */
   const aquecerIcones = useCallback(async () => {
@@ -153,6 +159,19 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     [queryClient, desejadosNoCache, aquecerIcones, atualizarEstatisticas, enviarPendentes]
   );
 
+  const definirAparelhoConfiavel = useCallback(
+    async (confiavel: boolean) => {
+      gravarAparelhoConfiavel(confiavel);
+      setAparelhoConfiavel(confiavel);
+      if (!confiavel) {
+        await removerArquivos(idsConfidenciais((await versoesGuardadas()).keys()));
+        await atualizarEstatisticas();
+      }
+      // Ao marcar, a sincronização que roda com a mudança (efeito abaixo) baixa os arquivos.
+    },
+    [atualizarEstatisticas]
+  );
+
   const apagar = useCallback(async () => {
     await apagarDadosOffline(queryClient);
     setUltimaSincronizacao(null);
@@ -210,8 +229,18 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const valor = useMemo<EstadoOffline>(
-    () => ({ online, sincronizando, ultimaSincronizacao, arquivos, armazenamentoProtegido, sincronizarAgora, apagarDadosOffline: apagar }),
-    [online, sincronizando, ultimaSincronizacao, arquivos, armazenamentoProtegido, sincronizarAgora, apagar]
+    () => ({
+      online,
+      sincronizando,
+      ultimaSincronizacao,
+      arquivos,
+      armazenamentoProtegido,
+      sincronizarAgora,
+      apagarDadosOffline: apagar,
+      aparelhoConfiavel,
+      definirAparelhoConfiavel,
+    }),
+    [online, sincronizando, ultimaSincronizacao, arquivos, armazenamentoProtegido, sincronizarAgora, apagar, aparelhoConfiavel, definirAparelhoConfiavel]
   );
 
   return (

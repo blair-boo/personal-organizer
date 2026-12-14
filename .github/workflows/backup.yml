@@ -24,6 +24,8 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       R2_BUCKET: ${{ secrets.R2_BUCKET || 'personal-organizer-backup' }}
+      # Senha da criptografia do backup (scripts/cripto-backup.mjs). Sem ela o backup falha.
+      BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
       # rclone configurado só por variáveis (sem arquivo de config).
       # NO_CHECK_BUCKET: o token do R2 é restrito a este bucket e não pode criá-lo.
       RCLONE_CONFIG_R2_TYPE: s3
@@ -33,9 +35,9 @@ jobs:
       RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
       RCLONE_S3_NO_CHECK_BUCKET: 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
 
