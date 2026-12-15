@@ -7,6 +7,8 @@ import { formatarBytes } from '../../lib/backup';
 import { verificarAtualizacaoApp } from '../../lib/atualizacaoApp';
 import { limparCachesApp } from '../../lib/cacheApp';
 import { mensagemDeErro } from '../../lib/erros';
+import { atualizarCorDaBarra, ESQUEMAS_CORES, lerEsquemaSalvo, salvarEsquema, type EsquemaCores } from '../../lib/esquemasCores';
+import { useTemaEfetivo } from '../../hooks/useTema';
 
 function formatarDataHora(data: Date): string {
   return data.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -23,6 +25,15 @@ export function AppPage() {
     useOffline();
   const pendentes = usePendentes();
   const [verificando, setVerificando] = useState(false);
+  const [esquema, setEsquema] = useState<EsquemaCores>(lerEsquemaSalvo);
+  const temaEfetivo = useTemaEfetivo();
+
+  function escolherEsquema(chave: EsquemaCores, nome: string) {
+    salvarEsquema(chave);
+    atualizarCorDaBarra(temaEfetivo === 'escuro');
+    setEsquema(chave);
+    mostrarToast(`Esquema de cores: ${nome}.`);
+  }
   const [ocupado, setOcupado] = useState(false);
 
   async function verificarAtualizacao() {
@@ -161,6 +172,35 @@ export function AppPage() {
     <div className="settings-secao">
       <h2>App</h2>
       <p className="settings-secao-ajuda">Versão do app e dados guardados no aparelho para uso sem internet.</p>
+
+      <section>
+        <h3>Esquema de cores</h3>
+        <p className="settings-secao-ajuda">Vale para o tema claro e o escuro, só neste aparelho.</p>
+        <div className="esquemas-lista" role="group" aria-label="Esquema de cores">
+          {ESQUEMAS_CORES.map((e) => (
+            <button
+              key={e.chave}
+              type="button"
+              className={`esquema-opcao${esquema === e.chave ? ' esquema-opcao-ativa' : ''}`}
+              onClick={() => escolherEsquema(e.chave, e.nome)}
+              aria-pressed={esquema === e.chave}
+              title={`Usar o esquema ${e.nome}`}
+            >
+              <span className="esquema-amostras" aria-hidden="true">
+                {(['light', 'dark'] as const).map((modo) => (
+                  <span key={modo} className="esquema-amostra" data-tema-previa={modo} data-esquema-previa={e.chave}>
+                    <i className="esquema-cor-card" />
+                    <i className="esquema-cor-primario" />
+                    <i className="esquema-cor-accent" />
+                    <i className="esquema-cor-titulo" />
+                  </span>
+                ))}
+              </span>
+              <span>{e.nome}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section>
         <h3>Atualização</h3>

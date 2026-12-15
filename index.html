@@ -12,20 +12,22 @@
     <!-- nome do app: manter em sincronia com src/config.ts -->
     <title>Personal Organizer</title>
     <script>
-      // Aplica o tema salvo (e a cor da status bar/toolbar, meta theme-color)
-      // antes do 1º paint pra evitar flash. Cores duplicadas de propósito
-      // de src/styles/base.css (--primario no claro, --bg no escuro): manter em sincronia;
-      // ver também useTema.ts, que assume esta mesma duplicação no toggle.
+      // Aplica o tema e o esquema de cores salvos (e a cor da barra de status, meta theme-color)
+      // antes do 1º paint pra evitar flash. A cor da barra é guardada por src/lib/esquemasCores.ts
+      // (atualizarCorDaBarra) a partir do CSS; os valores abaixo são só o padrão da 1ª abertura.
       (function () {
         try {
           var t = localStorage.getItem('tema');
           if (t === 'light' || t === 'dark') {
             document.documentElement.setAttribute('data-theme', t);
           }
+          var e = localStorage.getItem('esquema');
+          if (e && e !== 'original') document.documentElement.setAttribute('data-esquema', e);
           var escuro = t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var cor = localStorage.getItem(escuro ? 'cor-barra-escuro' : 'cor-barra-claro') || (escuro ? '#243452' : '#0f2865');
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', escuro ? '#243452' : '#0f2865');
-        } catch (e) {}
+          if (meta) meta.setAttribute('content', cor);
+        } catch (err) {}
       })();
     </script>
   </head>

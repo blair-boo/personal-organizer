@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { atualizarCorDaBarra } from '../lib/esquemasCores';
 
 export type TemaPref = 'light' | 'dark' | 'system';
 
@@ -8,11 +9,6 @@ function lerTemaSalvo(): TemaPref {
   const v = localStorage.getItem(STORAGE_KEY);
   return v === 'light' || v === 'dark' ? v : 'system';
 }
-
-// Cor da barra de status: --primario (claro) e --bg (escuro) de src/styles/base.css, duplicadas de propósito (mesmo
-// motivo do script inline em index.html, que faz a mesma coisa antes do 1º
-// paint): não dá pra ler uma custom property antes do CSS carregar.
-const ACCENT_POR_TEMA: Record<'light' | 'dark', string> = { light: '#0f2865', dark: '#243452' };
 
 function temaResolvido(pref: TemaPref): 'light' | 'dark' {
   if (pref === 'system') return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -27,8 +23,7 @@ function aplicarTema(pref: TemaPref) {
     root.setAttribute('data-theme', pref);
   }
 
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', ACCENT_POR_TEMA[temaResolvido(pref)]);
+  atualizarCorDaBarra(temaResolvido(pref) === 'dark');
 }
 
 /**
