@@ -880,7 +880,7 @@ function ListaDocumentosPessoa({
           aria-label={`Buscar em ${pessoaNome}`}
           disabled={haAlteracoesOrdem}
         />
-        <button type="button" onClick={abrirNovo} disabled={modoEdicao}>
+        <button type="button" className="botao-adicionar-principal" onClick={abrirNovo} disabled={modoEdicao}>
           + Documento
         </button>
         <button

@@ -205,7 +205,7 @@ export function ProjetosPage() {
     <div className="settings-secao">
       <h2>Projetos do apartamento</h2>
       <div className="apartamento-barra">
-        <button type="button" onClick={abrirNovo}>
+        <button type="button" className="botao-adicionar-principal" onClick={abrirNovo}>
           + Projeto
         </button>
         <BotaoExportarCsv

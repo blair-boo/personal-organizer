@@ -62,7 +62,7 @@ export default defineConfig(({ command, mode }) => ({
         short_name: APP_NAME,
         description: 'Organizador pessoal de finanças e apartamento',
         theme_color: '#0f2865',
-        background_color: '#f4f6f5',
+        background_color: '#0f2865',
         display: 'standalone',
         start_url: '.',
         scope: '.',

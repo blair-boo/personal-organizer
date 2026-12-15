@@ -265,6 +265,7 @@ export function ExtratoContaView({ competencia, tiposConta }: { competencia: str
         </button>
         <button
           type="button"
+          className="botao-adicionar-principal"
           disabled={!podeEditar}
           onClick={() => {
             setEditando(null);

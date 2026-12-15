@@ -4,6 +4,15 @@ import { useHistoricoPessoas, useHistoricoTarefas } from '../../hooks/useTarefas
 import { useTarefasManutencao } from '../../hooks/useTarefasManutencao';
 import { useCasalMembros, useDocumentosPendentes, useDocumentosPessoas } from '../../hooks/useDocumentos';
 import { IconePng } from '../../components/IconeSupabase';
+import { IconeUso } from '../../components/IconeUso';
+import { useToast } from '../../components/Toast';
+import { FeitaHojeModal } from '../apartamento/FeitaHojeModal';
+import { useRegistrarExecucaoTarefa } from '../../hooks/useTarefasHistorico';
+import { usePessoaLogada } from '../../hooks/usePessoaLogada';
+import { dataPrevistaDaTarefa, tarefaAtrasada } from '../../lib/historicoTarefa';
+import { mensagemDeErro } from '../../lib/erros';
+import { pessoasPadraoDaExecucao } from '../../lib/responsaveis';
+import type { BaseProximaExecucao, TarefaManutencao } from '../../types';
 import { pendenciasApartamento, pendenciasPessoais, ROTULO_PENDENCIA, type ItemPendente } from '../../lib/documentosPendentes';
 import { usePermissoes } from '../../hooks/usePermissoes';
 import { useProximasDatasGatos } from '../../hooks/useProximasDatasGatos';
@@ -25,6 +34,38 @@ function LinhaPendente({ item, para }: { item: ItemPendente; para: string }) {
   );
 }
 
+/** Tarefa na lista do Hoje: círculo para marcar como feita (quem pode editar Tarefas) e o nome. */
+function LinhaTarefa({ tarefa, atrasada, onFeita }: { tarefa: TarefaManutencao; atrasada: boolean; onFeita?: (t: TarefaManutencao) => void }) {
+  return (
+    <li className={`hoje-tarefa${atrasada ? ' hoje-atrasada' : ''}`}>
+      {onFeita && (
+        <button
+          type="button"
+          className="hoje-tarefa-marcar"
+          onClick={() => onFeita(tarefa)}
+          title={`Marcar ${tarefa.nome} como feita hoje`}
+          aria-label={`Marcar ${tarefa.nome} como feita hoje`}
+        />
+      )}
+      <span className="hoje-tarefa-nome">{tarefa.nome}</span>
+      {atrasada && <span className="hoje-selo hoje-selo-perigo">atrasada</span>}
+    </li>
+  );
+}
+
+/** Cartão de resumo do topo: número grande, o que ele conta e o ícone da aba de onde vem. Tocar leva até lá. */
+function CartaoResumo({ numero, texto, para, abaIcone, rotuloAba, alerta }: { numero: number; texto: string; para: string; abaIcone: string; rotuloAba: string; alerta: boolean }) {
+  return (
+    <Link to={para} className={`hoje-resumo-cartao${alerta && numero > 0 ? ' hoje-resumo-alerta' : ''}`}>
+      <IconeUso alvoTipo="aba" alvoId={abaIcone} rotulo={rotuloAba} tamanhoBase={30} />
+      <span>
+        <strong>{numero}</strong>
+        <span>{texto}</span>
+      </span>
+    </Link>
+  );
+}
+
 function textoQuantidade(n: number, singular: string, plural: string): string {
   return n === 1 ? `1 ${singular}` : `${n} ${plural}`;
 }
@@ -39,8 +80,13 @@ export function HojePage() {
   const { data: documentosPendentes, isLoading: carregandoDocumentos, isError: erroDocumentos } = useDocumentosPendentes();
   const proximasGatos = useProximasDatasGatos();
   const pendentes = usePendentes();
-  const { podeVer } = usePermissoes();
+  const { podeVer, podeEditar } = usePermissoes();
   const veTarefas = podeVer('apartamento:tarefas');
+  const editaTarefas = podeEditar('apartamento:tarefas');
+  const registrarExecucao = useRegistrarExecucaoTarefa();
+  const pessoaLogada = usePessoaLogada();
+  const { mostrarToast } = useToast();
+  const [feitaHoje, setFeitaHoje] = useState<{ tarefa: TarefaManutencao; dataPrevistaAtrasada: string | null } | null>(null);
   const [mes, setMes] = useState(competenciaAtual);
   const hoje = hojeIso();
 
@@ -51,6 +97,29 @@ export function HojePage() {
   const gruposDocumentos = useMemo(() => pendenciasPessoais(documentosPendentes ?? [], pessoas ?? [], hoje), [documentosPendentes, pessoas, hoje]);
   const pendentesApartamento = useMemo(() => pendenciasApartamento(documentosPendentes ?? []), [documentosPendentes]);
   const avisosGatos = proximasGatos.filter((p) => p.vencida || p.emBreve);
+  const totalAtrasadas = useMemo(() => (tarefas ?? []).filter((t) => t.ativo && tarefaAtrasada(t, hoje)).length, [tarefas, hoje]);
+  const totalParaHoje = useMemo(() => new Set(grupos.flatMap((g) => g.paraHoje.map((t) => t.id))).size, [grupos]);
+  const totalDocumentos = gruposDocumentos.reduce((n, g) => n + g.itens.length, 0) + pendentesApartamento.length;
+  const gatosVencidos = proximasGatos.filter((p) => p.vencida).length;
+
+  /** Atrasada: pergunta de onde conta a próxima. Em dia: pergunta só quem fez. Mesmo fluxo da tela de Tarefas. */
+  function tratarMarcarFeita(tarefa: TarefaManutencao) {
+    if ((historico ?? []).some((e) => e.tarefa_id === tarefa.id && e.data_execucao === hoje)) {
+      mostrarToast('Esta tarefa já foi marcada como feita hoje.', 'info');
+      return;
+    }
+    const prevista = dataPrevistaDaTarefa(tarefa);
+    setFeitaHoje({ tarefa, dataPrevistaAtrasada: prevista && tarefaAtrasada(tarefa, hoje) ? prevista : null });
+  }
+
+  async function registrarFeita(tarefa: TarefaManutencao, base: BaseProximaExecucao, pessoaIds: string[]) {
+    try {
+      const resultado = await registrarExecucao.mutateAsync({ tarefaId: tarefa.id, dataExecucao: hoje, dataPrevista: dataPrevistaDaTarefa(tarefa), base, pessoaIds });
+      mostrarToast(resultado === 'enfileirada' ? 'Marcada como feita hoje. Será enviada quando houver internet.' : 'Marcada como feita hoje.');
+    } catch (err) {
+      mostrarToast(mensagemDeErro(err), 'erro');
+    }
+  }
 
   if (carregandoTarefas) return <p>Carregando…</p>;
   if (erroTarefas) return <p role="alert">Não foi possível carregar as tarefas.</p>;
@@ -58,6 +127,15 @@ export function HojePage() {
   return (
     <div className="hoje">
       <h2 className="hoje-titulo">Hoje, {formatarData(hoje)}</h2>
+
+      <div className="hoje-resumo">
+        {veTarefas && <CartaoResumo numero={totalAtrasadas} texto={totalAtrasadas === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'} para="/apartamento/tarefas?filtro=atrasadas" abaIcone="apartamento:tarefas" rotuloAba="Tarefas" alerta />}
+        {veTarefas && <CartaoResumo numero={totalParaHoje} texto="para hoje" para="/apartamento/tarefas" abaIcone="apartamento:tarefas" rotuloAba="Tarefas" alerta={false} />}
+        {podeVer('documentos:gatos') && <CartaoResumo numero={gatosVencidos} texto={gatosVencidos === 1 ? 'vencida (gatos)' : 'vencidas (gatos)'} para="/documentos/gatos" abaIcone="documentos:gatos" rotuloAba="Gatos" alerta />}
+        {(podeVer('documentos:pessoais') || podeVer('documentos:apartamento')) && (
+          <CartaoResumo numero={totalDocumentos} texto={totalDocumentos === 1 ? 'documento pendente' : 'documentos pendentes'} para="/documentos/pessoais" abaIcone="documentos:pessoais" rotuloAba="Documentos pessoais" alerta={false} />
+        )}
+      </div>
 
       {pendentes > 0 && (
         <section className="hoje-cartao" aria-label="Alterações pendentes">
@@ -78,14 +156,12 @@ export function HojePage() {
                 {g.atrasadas.length === 0 && g.paraHoje.length === 0 ? (
                   <p className="hierarquia-vazio">Tudo em dia.</p>
                 ) : (
-                  <ul className="hoje-lista">
+                  <ul className="hoje-lista hoje-lista-tarefas">
                     {g.atrasadas.map((t) => (
-                      <li key={t.id} className="hoje-atrasada">
-                        {t.nome} <span className="storage-codigo">(atrasada)</span>
-                      </li>
+                      <LinhaTarefa key={t.id} tarefa={t} atrasada onFeita={editaTarefas ? tratarMarcarFeita : undefined} />
                     ))}
                     {g.paraHoje.map((t) => (
-                      <li key={t.id}>{t.nome}</li>
+                      <LinhaTarefa key={t.id} tarefa={t} atrasada={false} onFeita={editaTarefas ? tratarMarcarFeita : undefined} />
                     ))}
                   </ul>
                 )}
@@ -221,6 +297,22 @@ export function HojePage() {
             </>
           )}
         </section>
+      )}
+
+      {feitaHoje && (
+        <FeitaHojeModal
+          tarefa={feitaHoje.tarefa}
+          dataPrevistaAtrasada={feitaHoje.dataPrevistaAtrasada}
+          hoje={hoje}
+          pessoas={individuais}
+          padrao={pessoasPadraoDaExecucao(feitaHoje.tarefa, membros, pessoaLogada?.id ?? null)}
+          onCancelar={() => setFeitaHoje(null)}
+          onConfirmar={({ base, pessoaIds }) => {
+            const { tarefa } = feitaHoje;
+            setFeitaHoje(null);
+            void registrarFeita(tarefa, base, pessoaIds);
+          }}
+        />
       )}
     </div>
   );
