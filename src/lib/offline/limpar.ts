@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { esquecerEsquemasPersonalizados } from '../esquemasCores';
 import { apagarTodosOsArquivos } from './arquivos';
 import { gravarAparelhoConfiavel } from './aparelhoConfiavel';
 import { limparFila } from './fila';
@@ -32,5 +33,6 @@ export async function limparTudoAoSair(queryClient: QueryClient): Promise<void> 
   await apagarDadosOffline(queryClient);
   // Quem entrar depois neste aparelho decide de novo se ele é confiável.
   gravarAparelhoConfiavel(false);
+  esquecerEsquemasPersonalizados();
   queryClient.clear();
 }

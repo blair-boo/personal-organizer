@@ -370,3 +370,199 @@
 .esquema-cor-titulo {
   background: var(--text-h);
 }
+
+.esquema-opcao-criado {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.esquemas-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Settings > App > Novo esquema / Editar cores */
+.cores-nome {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.cores-nome input {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.cores-previas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cores-previa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.cores-previa-rotulo {
+  opacity: 0.75;
+}
+
+.cores-previa-titulo {
+  color: var(--text-h);
+  font-size: 20px;
+}
+
+.cores-previa-cartao {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 8px;
+}
+
+.cores-previa-cartao b {
+  color: var(--danger);
+  font-size: 16px;
+}
+
+.cores-previa-pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cores-previa-pilulas i {
+  font-style: normal;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+}
+
+.cores-previa-pilula-ativa {
+  background: var(--primario);
+  color: var(--primario-texto);
+}
+
+.cores-previa-pilula-destaque {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+.cores-previa-botao {
+  background: var(--primario);
+  color: var(--primario-texto);
+  border-radius: 10px;
+  padding: 5px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.cores-previa-aba {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.escopo-seletor.cores-modos {
+  justify-content: flex-start;
+  padding-top: 0;
+  margin-bottom: 8px;
+}
+
+.cores-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cores-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.cores-seletor {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.cores-seletor::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.cores-seletor::-webkit-color-swatch {
+  border: none;
+  border-radius: 9px;
+}
+
+.cores-seletor::-moz-color-swatch {
+  border: none;
+  border-radius: 9px;
+}
+
+.cores-linha-nome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cores-linha-nome small {
+  opacity: 0.7;
+}
+
+.cores-hex {
+  width: 96px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 16px;
+}
+
+.cores-hex-invalido {
+  border-color: var(--danger);
+}
+
+.cores-rodape {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+/* Botão principal (preenchido) de Novo esquema e de Salvar no editor de cores. */
+.cores-botao-principal {
+  border: none;
+  background: var(--primario);
+  color: var(--primario-texto);
+  font-weight: 600;
+}
+
+.cores-botao-principal:disabled {
+  opacity: 0.5;
+}
+
+.cores-rodape button {
+  flex: 1;
+  max-width: 220px;
+}

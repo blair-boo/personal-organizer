@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useEsquemasPersonalizados } from '../../hooks/useEsquemasPersonalizados';
 import { useDialogos } from '../../components/Dialogo';
 import { limparFila, pedirEnvioDaFila, usePendentes } from '../../lib/offline/fila';
 import { useOffline } from '../../components/OfflineContext';
@@ -7,7 +9,7 @@ import { formatarBytes } from '../../lib/backup';
 import { verificarAtualizacaoApp } from '../../lib/atualizacaoApp';
 import { limparCachesApp } from '../../lib/cacheApp';
 import { mensagemDeErro } from '../../lib/erros';
-import { atualizarCorDaBarra, ESQUEMAS_CORES, lerEsquemaSalvo, salvarEsquema, type EsquemaCores } from '../../lib/esquemasCores';
+import { atualizarCorDaBarra, chavePersonalizado, ESQUEMAS_CORES, idDoPersonalizado, lerEsquemaSalvo, salvarEsquema, type EsquemaCores } from '../../lib/esquemasCores';
 import { useTemaEfetivo } from '../../hooks/useTema';
 
 function formatarDataHora(data: Date): string {
@@ -27,6 +29,13 @@ export function AppPage() {
   const [verificando, setVerificando] = useState(false);
   const [esquema, setEsquema] = useState<EsquemaCores>(lerEsquemaSalvo);
   const temaEfetivo = useTemaEfetivo();
+  const navigate = useNavigate();
+  const { data: personalizados, isLoading: carregandoPersonalizados, isError: erroPersonalizados } = useEsquemasPersonalizados();
+  const opcoesEsquema = [
+    ...ESQUEMAS_CORES.map((e) => ({ chave: e.chave as EsquemaCores, nome: e.nome, criado: false })),
+    ...(personalizados ?? []).map((e) => ({ chave: chavePersonalizado(e.id), nome: e.nome, criado: true })),
+  ];
+  const idEmUso = idDoPersonalizado(esquema);
 
   function escolherEsquema(chave: EsquemaCores, nome: string) {
     salvarEsquema(chave);
@@ -175,9 +184,9 @@ export function AppPage() {
 
       <section>
         <h3>Esquema de cores</h3>
-        <p className="settings-secao-ajuda">Vale para o tema claro e o escuro, só neste aparelho.</p>
+        <p className="settings-secao-ajuda">Vale para o tema claro e o escuro, só neste aparelho. Os que você cria ficam no seu login.</p>
         <div className="esquemas-lista" role="group" aria-label="Esquema de cores">
-          {ESQUEMAS_CORES.map((e) => (
+          {opcoesEsquema.map((e) => (
             <button
               key={e.chave}
               type="button"
@@ -197,9 +206,32 @@ export function AppPage() {
                 ))}
               </span>
               <span>{e.nome}</span>
+              {e.criado && <span className="esquema-opcao-criado">criado por você</span>}
             </button>
           ))}
         </div>
+        {carregandoPersonalizados && <p className="backup-nota">Carregando os esquemas criados…</p>}
+        {erroPersonalizados && <p role="alert">Não foi possível carregar os esquemas que você criou.</p>}
+        <div className="esquemas-acoes">
+          <button
+            type="button"
+            className="cores-botao-principal"
+            onClick={() => navigate(`/settings/app/cores/novo?base=${encodeURIComponent(esquema)}`)}
+            disabled={!online}
+            title={online ? 'Criar um esquema a partir do que está em uso' : 'Sem conexão: criar esquema precisa de internet'}
+          >
+            + Novo esquema
+          </button>
+          <button
+            type="button"
+            onClick={() => idEmUso && navigate(`/settings/app/cores/${idEmUso}`)}
+            disabled={!idEmUso || !online}
+            title={!idEmUso ? 'Os esquemas padrão não mudam: crie um novo a partir deles.' : online ? 'Editar as cores do esquema em uso' : 'Sem conexão: editar precisa de internet'}
+          >
+            Editar cores
+          </button>
+        </div>
+        {!idEmUso && <p className="backup-nota">Os esquemas padrão não mudam. Para mudar cores, crie um novo a partir do que está em uso.</p>}
       </section>
 
       <section>

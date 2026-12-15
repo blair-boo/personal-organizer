@@ -23,6 +23,14 @@
           }
           var e = localStorage.getItem('esquema');
           if (e && e !== 'original') document.documentElement.setAttribute('data-esquema', e);
+          // Esquemas criados pelo login (só hex, montado por cssDosEsquemasPersonalizados).
+          var css = localStorage.getItem('esquemas-css');
+          if (css) {
+            var estilo = document.createElement('style');
+            estilo.id = 'esquemas-personalizados';
+            estilo.textContent = css;
+            document.head.appendChild(estilo);
+          }
           var escuro = t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var cor = localStorage.getItem(escuro ? 'cor-barra-escuro' : 'cor-barra-claro') || (escuro ? '#243452' : '#0f2865');
           var meta = document.querySelector('meta[name="theme-color"]');
