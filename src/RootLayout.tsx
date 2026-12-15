@@ -6,11 +6,12 @@ import { Layout } from './components/Layout';
 import { OfflineProvider } from './components/OfflineContext';
 import { ToastProvider } from './components/Toast';
 
+// O ToastProvider fica por fora do RequireAuth: as telas de entrada (cadastro do autenticador) também mostram avisos.
 export function RootLayout() {
   return (
     <AuthProvider>
-      <RequireAuth>
-        <ToastProvider>
+      <ToastProvider>
+        <RequireAuth>
           <OfflineProvider>
             <Layout>
               <GuardaDePermissao>
@@ -18,8 +19,8 @@ export function RootLayout() {
               </GuardaDePermissao>
             </Layout>
           </OfflineProvider>
-        </ToastProvider>
-      </RequireAuth>
+        </RequireAuth>
+      </ToastProvider>
     </AuthProvider>
   );
 }
