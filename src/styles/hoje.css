@@ -65,3 +65,125 @@
   padding: 4px 8px;
   border-bottom: 1px solid var(--border);
 }
+
+/* Cartões de resumo do topo (números grandes) */
+.hoje-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.hoje-resumo-cartao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--raio-cartao);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.hoje-resumo-cartao strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.1;
+  color: var(--text-h);
+}
+
+.hoje-resumo-cartao span span {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+.hoje-resumo-alerta strong {
+  color: var(--danger);
+}
+
+/* Tarefa com círculo para marcar como feita */
+.hoje-lista-tarefas {
+  list-style: none;
+  padding-left: 0;
+}
+
+.hoje-tarefa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-weight: 400;
+}
+
+.hoje-tarefa.hoje-atrasada {
+  font-weight: 500;
+}
+
+.hoje-tarefa-nome {
+  flex: 1;
+  min-width: 0;
+}
+
+.hoje-tarefa-marcar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent-border);
+  background: none;
+}
+
+.hoje-tarefa-marcar:hover {
+  background: var(--accent-bg);
+}
+
+.hoje-selo {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.hoje-selo-perigo {
+  color: var(--danger);
+  background: var(--accent-bg);
+}
+
+@media (max-width: 640px) {
+  /* O título grande do cabeçalho já diz "Hoje": aqui fica só a data, pequena. */
+  .hoje-titulo {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+  }
+
+  .hoje-resumo {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hoje-cartao {
+    border: none;
+    border-radius: var(--raio-cartao);
+    padding: 10px 14px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+
+  .hoje-cartao li {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hoje-cartao li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  .hoje-lista {
+    list-style: none;
+    padding-left: 0;
+  }
+}

@@ -306,3 +306,67 @@
   gap: 2px;
   font-size: 13px;
 }
+
+/* Settings > App: escolha do esquema de cores (amostra clara e escura de cada um). */
+.esquemas-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.esquema-opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.esquema-opcao-ativa {
+  border-color: var(--accent);
+  color: var(--text-h);
+  font-weight: 700;
+}
+
+.esquema-amostras {
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.esquema-amostra {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 4px;
+}
+
+.esquema-amostra i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.esquema-cor-card {
+  background: var(--card);
+  border: 1px solid var(--accent-border);
+}
+
+.esquema-cor-primario {
+  background: var(--primario);
+}
+
+.esquema-cor-accent {
+  background: var(--accent);
+}
+
+.esquema-cor-titulo {
+  background: var(--text-h);
+}

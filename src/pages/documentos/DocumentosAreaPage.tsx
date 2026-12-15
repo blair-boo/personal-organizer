@@ -690,7 +690,7 @@ export function DocumentosAreaPage({ area, gatoId }: { area: AreaDocumento; gato
           aria-label={`Buscar em ${AREA_LABEL[area]}`}
           disabled={haAlteracoesOrdem}
         />
-        <button type="button" onClick={abrirNovo} disabled={modoEdicao}>
+        <button type="button" className="botao-adicionar-principal" onClick={abrirNovo} disabled={modoEdicao}>
           + Documento
         </button>
         <button

@@ -4,28 +4,30 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="favicon-32.png" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f4c3a" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f2865" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="Organizador pessoal de finanças e apartamento" />
     <!-- nome do app: manter em sincronia com src/config.ts -->
     <title>Personal Organizer</title>
     <script>
-      // Aplica o tema salvo (e a cor da status bar/toolbar, meta theme-color)
-      // antes do 1º paint pra evitar flash. Cores duplicadas de propósito
-      // de src/styles/base.css (--accent claro/escuro) — manter em sincronia;
-      // ver também useTema.ts, que assume esta mesma duplicação no toggle.
+      // Aplica o tema e o esquema de cores salvos (e a cor da barra de status, meta theme-color)
+      // antes do 1º paint pra evitar flash. A cor da barra é guardada por src/lib/esquemasCores.ts
+      // (atualizarCorDaBarra) a partir do CSS; os valores abaixo são só o padrão da 1ª abertura.
       (function () {
         try {
           var t = localStorage.getItem('tema');
           if (t === 'light' || t === 'dark') {
             document.documentElement.setAttribute('data-theme', t);
           }
+          var e = localStorage.getItem('esquema');
+          if (e && e !== 'original') document.documentElement.setAttribute('data-esquema', e);
           var escuro = t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var cor = localStorage.getItem(escuro ? 'cor-barra-escuro' : 'cor-barra-claro') || (escuro ? '#243452' : '#0f2865');
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', escuro ? '#134e3a' : '#0f4c3a');
-        } catch (e) {}
+          if (meta) meta.setAttribute('content', cor);
+        } catch (err) {}
       })();
     </script>
   </head>

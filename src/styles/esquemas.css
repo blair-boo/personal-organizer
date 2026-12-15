@@ -1,0 +1,254 @@
+/* Esquemas de cores (Settings > App). O "Original" é o de base.css e não tem bloco aqui.
+   Cada esquema tem o claro e o escuro. Também pinta as amostras da escolha
+   ([data-esquema-previa] + [data-tema-previa]). Referência visual de todas as cores:
+   imagem "5-esquemas-de-cores.png" nos arquivos do projeto. */
+
+/* Sálvia */
+:root[data-esquema='salvia'],
+[data-esquema-previa='salvia'][data-tema-previa='light'] {
+  --bg: #eef1ec;
+  --bg-raised: #e2e8de;
+  --card: #f9fbf7;
+  --border: #f6f8f4;
+  --text: #1e2620;
+  --text-h: #2f4a3a;
+  --primario: #3e6b50;
+  --primario-texto: #ffffff;
+  --accent: #c98b4f;
+  --accent-bg: #c98b4f14;
+  --accent-border: #c98b4f66;
+  --danger: #a3312a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-esquema='salvia']:not([data-theme]) {
+    --bg: #1c2620;
+    --bg-raised: #25332b;
+    --card: #25332b;
+    --border: #34443a;
+    --text: #eef2ee;
+    --text-h: #b9d3c0;
+    --primario: #5f9a76;
+    --primario-texto: #ffffff;
+    --accent: #d9a46a;
+    --accent-bg: #d9a46a29;
+    --accent-border: #d9a46a80;
+    --danger: #e57d73;
+  }
+}
+
+:root[data-esquema='salvia'][data-theme='dark'],
+[data-esquema-previa='salvia'][data-tema-previa='dark'] {
+  --bg: #1c2620;
+  --bg-raised: #25332b;
+  --card: #25332b;
+  --border: #34443a;
+  --text: #eef2ee;
+  --text-h: #b9d3c0;
+  --primario: #5f9a76;
+  --primario-texto: #ffffff;
+  --accent: #d9a46a;
+  --accent-bg: #d9a46a29;
+  --accent-border: #d9a46a80;
+  --danger: #e57d73;
+}
+
+/* Lavanda */
+:root[data-esquema='lavanda'],
+[data-esquema-previa='lavanda'][data-tema-previa='light'] {
+  --bg: #efedf5;
+  --bg-raised: #e4e0ef;
+  --card: #fbfafe;
+  --border: #f7f6fb;
+  --text: #221d33;
+  --text-h: #3d2f6b;
+  --primario: #5b4a9e;
+  --primario-texto: #ffffff;
+  --accent: #e08aa0;
+  --accent-bg: #e08aa014;
+  --accent-border: #e08aa066;
+  --danger: #a12d47;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-esquema='lavanda']:not([data-theme]) {
+    --bg: #201c30;
+    --bg-raised: #2b2640;
+    --card: #2b2640;
+    --border: #3a3452;
+    --text: #f1eff8;
+    --text-h: #cbbff0;
+    --primario: #8a78d0;
+    --primario-texto: #ffffff;
+    --accent: #e89ab0;
+    --accent-bg: #e89ab029;
+    --accent-border: #e89ab080;
+    --danger: #ef8aa0;
+  }
+}
+
+:root[data-esquema='lavanda'][data-theme='dark'],
+[data-esquema-previa='lavanda'][data-tema-previa='dark'] {
+  --bg: #201c30;
+  --bg-raised: #2b2640;
+  --card: #2b2640;
+  --border: #3a3452;
+  --text: #f1eff8;
+  --text-h: #cbbff0;
+  --primario: #8a78d0;
+  --primario-texto: #ffffff;
+  --accent: #e89ab0;
+  --accent-bg: #e89ab029;
+  --accent-border: #e89ab080;
+  --danger: #ef8aa0;
+}
+
+/* Terracota */
+:root[data-esquema='terracota'],
+[data-esquema-previa='terracota'][data-tema-previa='light'] {
+  --bg: #f4ece6;
+  --bg-raised: #eadcd1;
+  --card: #fcf7f3;
+  --border: #f8f2ee;
+  --text: #2a1d17;
+  --text-h: #7a3b24;
+  --primario: #b5532e;
+  --primario-texto: #ffffff;
+  --accent: #d9822b;
+  --accent-bg: #d9822b14;
+  --accent-border: #d9822b66;
+  --danger: #9b1c1c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-esquema='terracota']:not([data-theme]) {
+    --bg: #271d19;
+    --bg-raised: #352721;
+    --card: #352721;
+    --border: #46352d;
+    --text: #f6eee9;
+    --text-h: #e8b79a;
+    --primario: #c96a45;
+    --primario-texto: #ffffff;
+    --accent: #e0a05a;
+    --accent-bg: #e0a05a29;
+    --accent-border: #e0a05a80;
+    --danger: #f08a7a;
+  }
+}
+
+:root[data-esquema='terracota'][data-theme='dark'],
+[data-esquema-previa='terracota'][data-tema-previa='dark'] {
+  --bg: #271d19;
+  --bg-raised: #352721;
+  --card: #352721;
+  --border: #46352d;
+  --text: #f6eee9;
+  --text-h: #e8b79a;
+  --primario: #c96a45;
+  --primario-texto: #ffffff;
+  --accent: #e0a05a;
+  --accent-bg: #e0a05a29;
+  --accent-border: #e0a05a80;
+  --danger: #f08a7a;
+}
+
+/* Oceano */
+:root[data-esquema='oceano'],
+[data-esquema-previa='oceano'][data-tema-previa='light'] {
+  --bg: #eaf1f4;
+  --bg-raised: #dce8ee;
+  --card: #f8fbfc;
+  --border: #f3f8fa;
+  --text: #13232a;
+  --text-h: #0f4c5c;
+  --primario: #1b6f85;
+  --primario-texto: #ffffff;
+  --accent: #f2a65a;
+  --accent-bg: #f2a65a14;
+  --accent-border: #f2a65a66;
+  --danger: #a12a2a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-esquema='oceano']:not([data-theme]) {
+    --bg: #11242c;
+    --bg-raised: #19323d;
+    --card: #19323d;
+    --border: #27434f;
+    --text: #ecf4f7;
+    --text-h: #9fd3e0;
+    --primario: #3a95ab;
+    --primario-texto: #ffffff;
+    --accent: #f2b277;
+    --accent-bg: #f2b27729;
+    --accent-border: #f2b27780;
+    --danger: #f08a80;
+  }
+}
+
+:root[data-esquema='oceano'][data-theme='dark'],
+[data-esquema-previa='oceano'][data-tema-previa='dark'] {
+  --bg: #11242c;
+  --bg-raised: #19323d;
+  --card: #19323d;
+  --border: #27434f;
+  --text: #ecf4f7;
+  --text-h: #9fd3e0;
+  --primario: #3a95ab;
+  --primario-texto: #ffffff;
+  --accent: #f2b277;
+  --accent-bg: #f2b27729;
+  --accent-border: #f2b27780;
+  --danger: #f08a80;
+}
+
+/* Grafite */
+:root[data-esquema='grafite'],
+[data-esquema-previa='grafite'][data-tema-previa='light'] {
+  --bg: #f0f0f1;
+  --bg-raised: #e5e5e7;
+  --card: #ffffff;
+  --border: #fafafa;
+  --text: #1b1b1f;
+  --text-h: #1b1b1f;
+  --primario: #3a3a44;
+  --primario-texto: #ffffff;
+  --accent: #7c8cff;
+  --accent-bg: #7c8cff14;
+  --accent-border: #7c8cff66;
+  --danger: #b42318;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-esquema='grafite']:not([data-theme]) {
+    --bg: #17171a;
+    --bg-raised: #232328;
+    --card: #232328;
+    --border: #33333a;
+    --text: #ededf0;
+    --text-h: #ffffff;
+    --primario: #5b67e8;
+    --primario-texto: #ffffff;
+    --accent: #8f9cff;
+    --accent-bg: #8f9cff29;
+    --accent-border: #8f9cff80;
+    --danger: #f27a6f;
+  }
+}
+
+:root[data-esquema='grafite'][data-theme='dark'],
+[data-esquema-previa='grafite'][data-tema-previa='dark'] {
+  --bg: #17171a;
+  --bg-raised: #232328;
+  --card: #232328;
+  --border: #33333a;
+  --text: #ededf0;
+  --text-h: #ffffff;
+  --primario: #5b67e8;
+  --primario-texto: #ffffff;
+  --accent: #8f9cff;
+  --accent-bg: #8f9cff29;
+  --accent-border: #8f9cff80;
+  --danger: #f27a6f;
+}

@@ -69,6 +69,7 @@ export function ModalBase({ aberto, rotulo, onFechar, classe, titulo, rodape, pe
   const ref = useRef<HTMLDivElement>(null);
   const { confirmar } = useDialogos();
   const [mexeu, setMexeu] = useState(false);
+  const arraste = useRef<{ inicio: number; distancia: number } | null>(null);
   useFocoPreso(aberto, ref);
 
   useEffect(() => {
@@ -85,10 +86,24 @@ export function ModalBase({ aberto, rotulo, onFechar, classe, titulo, rodape, pe
     onFechar();
   }
 
+  /** No celular o modal é uma gaveta: arrastar o cabeçalho para baixo fecha (passou de 100px). */
+  function moverArraste(y: number) {
+    if (!arraste.current || !ref.current) return;
+    arraste.current.distancia = Math.max(0, y - arraste.current.inicio);
+    ref.current.style.transform = `translateY(${arraste.current.distancia}px)`;
+  }
+
+  function soltarArraste() {
+    const distancia = arraste.current?.distancia ?? 0;
+    arraste.current = null;
+    if (ref.current) ref.current.style.transform = '';
+    if (distancia > 100) void pedirFechar();
+  }
+
   if (titulo !== undefined) {
     return (
       <div
-        className="modal-backdrop"
+        className="modal-backdrop modal-backdrop-padrao"
         onKeyDown={(e) => e.key === 'Escape' && void pedirFechar()}
         onClick={(e) => {
           if (e.target === e.currentTarget) void pedirFechar();
@@ -96,7 +111,13 @@ export function ModalBase({ aberto, rotulo, onFechar, classe, titulo, rodape, pe
       >
         <div className="modal-wrap modal-wrap-padrao" ref={ref}>
           <div className={classe ? `modal modal-padrao ${classe}` : 'modal modal-padrao'} role="dialog" aria-modal="true" aria-label={rotulo}>
-            <header className="modal-cabecalho">
+            <header
+              className="modal-cabecalho"
+              onTouchStart={(e) => (arraste.current = { inicio: e.touches[0].clientY, distancia: 0 })}
+              onTouchMove={(e) => moverArraste(e.touches[0].clientY)}
+              onTouchEnd={soltarArraste}
+              onTouchCancel={soltarArraste}
+            >
               <h3 className="modal-titulo">{titulo}</h3>
               <button type="button" className="modal-fechar" onClick={() => void pedirFechar()} title="Fechar" aria-label="Fechar">
                 ×
@@ -144,12 +165,14 @@ interface BotaoSalvarModalProps {
   funcao?: 'salvar' | 'confirmar';
 }
 
-/** Salvar do rodapé do modal: só o ícone, sem borda, à direita. */
+/** Salvar do rodapé do modal: no computador só o ícone, sem borda, à direita; no celular, botão largo com ícone e texto. */
 export function BotaoSalvarModal({ onClick, form, disabled = false, salvando = false, rotulo = 'Salvar', funcao = 'salvar' }: BotaoSalvarModalProps) {
   const texto = salvando ? 'Salvando…' : rotulo;
   return (
     <button type={form ? 'submit' : 'button'} form={form} className="btn-icone modal-btn-salvar" onClick={onClick} disabled={disabled || salvando} title={texto} aria-label={texto}>
       <IconeFuncao funcao={funcao} tamanho={22} />
+      {/* Só aparece no celular, onde o botão vira a barra larga da gaveta. */}
+      <span className="modal-btn-salvar-texto">{texto}</span>
     </button>
   );
 }

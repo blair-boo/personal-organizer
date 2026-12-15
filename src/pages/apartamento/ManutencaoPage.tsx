@@ -33,6 +33,7 @@ import {
 import type { AdiamentoTarefa, BaseProximaExecucao, HistoricoTarefa, PessoaDocumentos, TarefaManutencao } from '../../types';
 import { AdiarTarefaModal, type ConfirmacaoDeAdiamento } from './AdiarTarefaModal';
 import { FeitaHojeModal } from './FeitaHojeModal';
+import { ItemDeslizavel } from '../../components/ItemDeslizavel';
 import { ExportarPlanilhaModal } from './ExportarPlanilhaModal';
 import { HistoricoTarefaSecao } from './HistoricoTarefaSecao';
 import { CHAVE_SEM_COMODO, CHAVE_SEM_DIA, ManutencaoKanban, PREFIXO_DIA, SeloAdiamento, type AgrupamentoKanban, type InfoAdiamento } from './ManutencaoKanban';
@@ -476,7 +477,7 @@ export function ManutencaoPage() {
           placeholder="Buscar tarefa…"
           aria-label="Buscar tarefa"
         />
-        <button type="button" onClick={abrirNova}>
+        <button type="button" className="botao-adicionar-principal" onClick={abrirNova}>
           + Tarefa
         </button>
         <button type="button" onClick={() => setExportarAberto(true)} disabled={!tarefas || tarefas.length === 0}>
@@ -661,7 +662,7 @@ export function ManutencaoPage() {
       ) : (
         <ul className="lista-contas">
           {tarefasFiltradas.map((tarefa) => (
-            <li key={tarefa.id} className={`manutencao-item${tarefa.ativo ? '' : ' conta-inativa'}`}>
+            <ItemDeslizavel key={tarefa.id} className={`manutencao-item${tarefa.ativo ? '' : ' conta-inativa'}`} rotuloAcao="Feita hoje" onDeslizar={() => tratarMarcarFeita(tarefa)}>
               <div>
                 {tarefa.instrucoes ? (
                   <button type="button" className="manutencao-nome-botao" aria-expanded={instrucoesAbertas.has(tarefa.id)} onClick={() => alternarInstrucoes(tarefa.id)} title={instrucoesAbertas.has(tarefa.id) ? 'Ocultar instruções' : 'Mostrar instruções'}>
@@ -697,7 +698,7 @@ export function ManutencaoPage() {
                 </button>
               </div>
               {renderHistorico(tarefa)}
-            </li>
+            </ItemDeslizavel>
           ))}
         </ul>
       )}

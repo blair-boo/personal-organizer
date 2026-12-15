@@ -253,7 +253,7 @@ export function ItensPage() {
     <div className="settings-secao">
       <h2>Itens do apartamento</h2>
       <div className="apartamento-barra">
-        <button type="button" onClick={abrirNovo}>
+        <button type="button" className="botao-adicionar-principal" onClick={abrirNovo}>
           + Item
         </button>
         <BotaoExportarCsv

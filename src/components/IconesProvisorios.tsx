@@ -208,6 +208,18 @@ export function IconeChevron({ tamanho = 14, aberto = false }: Props & { aberto?
   );
 }
 
+// PROVISORIO: trocar por more.svg
+export function IconeGrade({ tamanho = 16 }: Props) {
+  return (
+    <Svg tamanho={tamanho}>
+      <rect x="4" y="4" width="7" height="7" rx="2" />
+      <rect x="13" y="4" width="7" height="7" rx="2" />
+      <rect x="4" y="13" width="7" height="7" rx="2" />
+      <rect x="13" y="13" width="7" height="7" rx="2" />
+    </Svg>
+  );
+}
+
 /** Substituto de cada função ainda sem arquivo no bucket. */
 export const PROVISORIOS_FUNCAO: Partial<Record<FuncaoIcone, (props: Props) => ReactNode>> = {
   adicionar: IconeMais,
@@ -220,4 +232,5 @@ export const PROVISORIOS_FUNCAO: Partial<Record<FuncaoIcone, (props: Props) => R
   exportar: IconeExportar,
   favoritar: IconeEstrela,
   favoritado: IconeEstrelaCheia,
+  mais_abas: IconeGrade,
 };

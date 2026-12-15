@@ -21,7 +21,8 @@ export type FuncaoIcone =
   | 'topo'
   | 'filtro_sem_icone'
   | 'favoritar'
-  | 'favoritado';
+  | 'favoritado'
+  | 'mais_abas';
 
 export interface DefinicaoFuncao {
   chave: FuncaoIcone;
@@ -52,6 +53,7 @@ export const FUNCOES_ICONE: DefinicaoFuncao[] = [
   { chave: 'topo', rotulo: 'Subir ao topo', arquivoPadrao: null },
   { chave: 'favoritar', rotulo: 'Favoritar (ainda não é favorito)', arquivoPadrao: null },
   { chave: 'favoritado', rotulo: 'Favorito (já é favorito)', arquivoPadrao: null },
+  { chave: 'mais_abas', rotulo: 'Mais (barra de abas do celular)', arquivoPadrao: null },
   { chave: 'filtro_sem_icone', rotulo: 'Filtro: lugares sem ícone', arquivoPadrao: 'PNG/UI_UGCCustomUI_Default.png' },
 ];
 

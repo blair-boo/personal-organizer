@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useAuth } from '../auth/AuthContext';
+import { APP_NAME } from '../config';
 import { useAutenticadores } from '../hooks/useMfa';
 import { useOnline } from '../hooks/useOnline';
 import { useMeuPerfil } from '../hooks/usePermissoes';
@@ -15,7 +16,15 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const perfil = useMeuPerfil();
   const autenticadores = useAutenticadores();
 
-  if (loading) return <div className="loading-screen">Carregando…</div>;
+  if (loading) {
+    return (
+      <div className="loading-screen">
+        <img className="loading-logo" src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" width={96} height={96} />
+        <strong>{APP_NAME}</strong>
+        <span>Carregando…</span>
+      </div>
+    );
+  }
   if (!session) return <LoginPage />;
   if (precisaDefinirSenha) return <DefinirSenhaPage />;
   if (precisaCodigoMfa) return <CodigoMfaPage />;
