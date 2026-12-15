@@ -58,6 +58,31 @@ export const ABAS_PADRAO: Record<GrupoAbas, AbaPadrao[]> = {
   ],
 };
 
+/** Abas principais que ficam na barra de baixo do celular. As outras vão para a tela "Mais". */
+export const ABAS_BARRA_INFERIOR: readonly string[] = [
+  'principal:hoje',
+  'principal:financas',
+  'principal:apartamento',
+  'principal:documentos',
+];
+
+/** Rota de cada aba principal, pela chave estável. */
+export const ROTA_PRINCIPAL: Record<string, string> = {
+  'principal:hoje': '/hoje',
+  'principal:financas': '/financas',
+  'principal:apartamento': '/apartamento',
+  'principal:storage': '/storage',
+  'principal:documentos': '/documentos',
+  'principal:settings': '/settings',
+};
+
+/** Aba principal da rota (pelo primeiro trecho do caminho), ou null fora delas (ex.: /mais). */
+export function abaPrincipalDaRota(caminho: string): string | null {
+  const primeiro = caminho.split('/').filter(Boolean)[0];
+  const chave = `principal:${primeiro}`;
+  return chave in ROTA_PRINCIPAL ? chave : null;
+}
+
 export interface AbaResolvida extends AbaPadrao {
   /** Nome exibido; '' = só o ícone. */
   nome: string;

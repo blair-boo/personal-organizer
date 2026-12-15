@@ -9,10 +9,10 @@ function lerTemaSalvo(): TemaPref {
   return v === 'light' || v === 'dark' ? v : 'system';
 }
 
-// --accent claro/escuro de src/styles/base.css, duplicado de propósito (mesmo
+// Cor da barra de status: --primario (claro) e --bg (escuro) de src/styles/base.css, duplicadas de propósito (mesmo
 // motivo do script inline em index.html, que faz a mesma coisa antes do 1º
 // paint): não dá pra ler uma custom property antes do CSS carregar.
-const ACCENT_POR_TEMA: Record<'light' | 'dark', string> = { light: '#0f4c3a', dark: '#134e3a' };
+const ACCENT_POR_TEMA: Record<'light' | 'dark', string> = { light: '#0f2865', dark: '#243452' };
 
 function temaResolvido(pref: TemaPref): 'light' | 'dark' {
   if (pref === 'system') return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

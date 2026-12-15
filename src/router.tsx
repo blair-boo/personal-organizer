@@ -26,6 +26,7 @@ import { DocumentosLayout } from './pages/documentos/DocumentosLayout';
 import { DocumentosPessoaisPage } from './pages/documentos/DocumentosPessoaisPage';
 import { DocumentosAreaPage } from './pages/documentos/DocumentosAreaPage';
 import { HojePage } from './pages/hoje/HojePage';
+import { MaisPage } from './pages/MaisPage';
 import { GatosPage } from './pages/documentos/GatosPage';
 
 import { SettingsLayout } from './pages/settings/SettingsLayout';
@@ -52,6 +53,7 @@ export const router = createBrowserRouter(
       children: [
         { index: true, element: <Navigate to="/hoje" replace /> },
         { path: 'hoje', element: <HojePage /> },
+        { path: 'mais', element: <MaisPage /> },
         {
           path: 'financas',
           children: [

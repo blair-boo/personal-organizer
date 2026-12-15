@@ -1,5 +1,6 @@
 @import './styles/base.css';
 @import './styles/layout.css';
+@import './styles/navegacao-movel.css';
 @import './styles/login.css';
 @import './styles/settings.css';
 @import './styles/testes.css';
