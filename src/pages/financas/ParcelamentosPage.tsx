@@ -6,6 +6,7 @@ import { useContas } from '../../hooks/useContas';
 import { useEscopoFinancas } from '../../hooks/useEscopoFinancas';
 import { useLancamentosParcelados } from '../../hooks/useResumoFinanceiro';
 import { lancamentosDoEscopo } from '../../lib/financas';
+import { comprasParceladasEmAndamento } from '../../lib/painelHoje';
 
 export function ParcelamentosPage() {
   const { escopo, meuId } = useEscopoFinancas();
@@ -16,29 +17,7 @@ export function ParcelamentosPage() {
     [lancamentosVisiveis, contas, escopo, meuId]
   );
 
-  const compras = useMemo(() => {
-    const mapa = new Map<
-      string,
-      { descricao: string; valorParcela: number; parcelaTotal: number; ultimaParcelaVista: number; ultimaData: string }
-    >();
-    for (const l of lancamentos ?? []) {
-      if (!l.parcela_total) continue;
-      const chave = `${l.descricao_normalizada}:${l.valor}:${l.parcela_total}`;
-      const atual = mapa.get(chave);
-      if (!atual || (l.parcela_atual ?? 0) > atual.ultimaParcelaVista) {
-        mapa.set(chave, {
-          descricao: l.descricao_original,
-          valorParcela: l.valor,
-          parcelaTotal: l.parcela_total,
-          ultimaParcelaVista: l.parcela_atual ?? 0,
-          ultimaData: l.data,
-        });
-      }
-    }
-    return [...mapa.values()]
-      .filter((c) => c.ultimaParcelaVista < c.parcelaTotal)
-      .sort((a, b) => b.ultimaData.localeCompare(a.ultimaData));
-  }, [lancamentos]);
+  const compras = useMemo(() => comprasParceladasEmAndamento(lancamentos), [lancamentos]);
 
   if (isLoading) return (
     <>

@@ -44,6 +44,8 @@ const CONSULTAS_OFFLINE = new Set([
   'documento_anexos',
   'abas_config',
   'icones_usos',
+  // Arrumação da aba Hoje de quem está logado (o id vai na chave).
+  'hoje_preferencias',
   // Finanças (só leitura offline). Os lançamentos de quem compartilhou comigo também ficam no aparelho.
   'contas',
   'categorias',

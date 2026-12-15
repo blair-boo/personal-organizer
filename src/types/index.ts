@@ -451,3 +451,28 @@ export interface CadastroAutenticador {
   /** A mesma chave em texto, para digitar no app quando não dá para ler o QR code. */
   segredo: string;
 }
+
+/** Assuntos que podem aparecer na aba Hoje (a ordem padrão e os nomes ficam em src/lib/painelHoje.ts). */
+export type ChaveAssuntoHoje =
+  | 'tarefas'
+  | 'gatos'
+  | 'documentos_pessoais'
+  | 'documentos_apartamento'
+  | 'alteracoes_pendentes'
+  | 'quem_fez'
+  | 'saldo_mes'
+  | 'fatura_cartao'
+  | 'parcelamentos'
+  | 'acerto_conjunto'
+  | 'proximos_7_dias'
+  | 'garantias'
+  | 'projetos'
+  | 'backup';
+
+/** Como o assunto aparece no Hoje: só o cartão pequeno do topo, só a seção com detalhes, os dois, ou nada. */
+export type ModoBlocoHoje = 'cartao' | 'secao' | 'ambos' | 'oculto';
+
+export interface BlocoHoje {
+  chave: ChaveAssuntoHoje;
+  modo: ModoBlocoHoje;
+}
