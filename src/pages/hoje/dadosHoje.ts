@@ -11,7 +11,7 @@ import { competenciaAtual, competenciaParaData, hojeIso, somarDias, ultimoDiaDaC
 import { lancamentosDoEscopo, type EscopoFinancas } from '../../lib/financas';
 import { tarefaAtrasada } from '../../lib/historicoTarefa';
 import { proximaExecucao } from '../../lib/manutencao';
-import { comprasParceladasEmAndamento, proximosDias, tarefasPorPessoa, type EventoProximo } from '../../lib/painelHoje';
+import { comprasParceladasEmAndamento, idsFeitasNoDia, proximosDias, tarefasPorPessoa, type EventoProximo } from '../../lib/painelHoje';
 import { membrosPorCasal, pessoasIndividuais } from '../../lib/responsaveis';
 
 /** Tarefas do Hoje por pessoa, com os totais dos cartões. Usado pelo cartão e pela seção de Tarefas. */
@@ -22,10 +22,13 @@ export function useTarefasDoHoje() {
   const hoje = hojeIso();
   const individuais = useMemo(() => pessoasIndividuais(pessoas ?? []), [pessoas]);
   const membros = useMemo(() => membrosPorCasal(casalMembros ?? []), [casalMembros]);
-  const grupos = useMemo(() => tarefasPorPessoa(tarefas.data ?? [], individuais, membros, hoje), [tarefas.data, individuais, membros, hoje]);
-  const totalAtrasadas = useMemo(() => (tarefas.data ?? []).filter((t) => t.ativo && tarefaAtrasada(t, hoje)).length, [tarefas.data, hoje]);
+  const { data: historico } = useHistoricoTarefas();
+  const feitasHoje = useMemo(() => idsFeitasNoDia(historico ?? [], hoje), [historico, hoje]);
+  const grupos = useMemo(() => tarefasPorPessoa(tarefas.data ?? [], individuais, membros, hoje, feitasHoje), [tarefas.data, individuais, membros, hoje, feitasHoje]);
+  const totalAtrasadas = useMemo(() => (tarefas.data ?? []).filter((t) => t.ativo && !feitasHoje.has(t.id) && tarefaAtrasada(t, hoje)).length, [tarefas.data, hoje, feitasHoje]);
+  const totalConcluidas = useMemo(() => new Set(grupos.flatMap((g) => g.concluidas.map((t) => t.id))).size, [grupos]);
   const totalParaHoje = useMemo(() => new Set(grupos.flatMap((g) => g.paraHoje.map((t) => t.id))).size, [grupos]);
-  return { grupos, individuais, membros, totalAtrasadas, totalParaHoje, carregando: tarefas.isLoading, erro: tarefas.isError };
+  return { grupos, individuais, membros, totalAtrasadas, totalParaHoje, totalConcluidas, carregando: tarefas.isLoading, erro: tarefas.isError };
 }
 
 /** Tarefas feitas no mês atual (cada execução conta uma vez). */

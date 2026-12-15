@@ -11,13 +11,20 @@ export type DadosDeCiclo = Pick<TarefaManutencao, 'ultima_execucao' | 'frequenci
 /**
  * Próxima execução: a data-base + frequência, ou hoje se nunca foi feita. A
  * data-base é a última execução, ou a data original do ciclo quando, depois de
- * um atraso, se escolheu voltar a ele (proxima_a_partir_de).
+ * um atraso, se escolheu voltar a ele (proxima_a_partir_de); nesse caso pula os ciclos que já
+ * passaram até o dia em que foi feita.
  */
 export function proximaExecucao(tarefa: DadosDeCiclo): string {
   if (tarefa.adiada_ate) return tarefa.adiada_ate;
   const base = tarefa.proxima_a_partir_de ?? tarefa.ultima_execucao;
   if (!base) return hojeIso();
-  return somarDias(base, tarefa.frequencia_dias);
+  let proxima = somarDias(base, tarefa.frequencia_dias);
+  // Voltar à data original depois de um atraso grande: a próxima é a primeira data do ciclo
+  // original depois do dia em que foi feita (senão ela já nasceria atrasada).
+  if (tarefa.proxima_a_partir_de && tarefa.ultima_execucao && tarefa.frequencia_dias > 0) {
+    while (proxima <= tarefa.ultima_execucao) proxima = somarDias(proxima, tarefa.frequencia_dias);
+  }
+  return proxima;
 }
 
 /** Data para onde vai a tarefa quando se escolhe "pular desta vez": a próxima depois da prevista. */

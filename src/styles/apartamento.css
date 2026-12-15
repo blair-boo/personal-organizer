@@ -298,3 +298,19 @@
 .lista-contas li.manutencao-item {
   flex-wrap: wrap;
 }
+
+/* Tarefa feita hoje (aparece só com "Mostrar concluídas") */
+.manutencao-item-concluida strong,
+.manutencao-item-concluida .manutencao-nome-botao {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.manutencao-chip-concluida {
+  border-color: var(--ok);
+}
+
+.manutencao-botao-concluidas {
+  display: block;
+  margin: 10px 0;
+}

@@ -10,29 +10,42 @@ export interface TarefasDeUmaPessoa {
   atrasadas: TarefaManutencao[];
   /** A próxima execução é hoje (as atrasadas não repetem aqui). */
   paraHoje: TarefaManutencao[];
+  /** Feitas hoje (não entram nas atrasadas nem nas de hoje). */
+  concluidas: TarefaManutencao[];
 }
 
 /**
  * Tarefas atrasadas e de hoje, por pessoa. A tarefa do casal aparece para cada
  * um dos dois; a sem responsável vai para o grupo "Sem responsável" (só aparece
  * se tiver alguma). Pessoas sem nada pendente também aparecem, com listas vazias.
+ * As feitas hoje (`feitasHoje`, ids) vão para `concluidas`, nunca para as pendentes.
  */
 export function tarefasPorPessoa(
   tarefas: TarefaManutencao[],
   pessoas: PessoaDocumentos[],
   membros: Map<string, string[]>,
-  hoje: string
+  hoje: string,
+  feitasHoje: ReadonlySet<string> = new Set()
 ): TarefasDeUmaPessoa[] {
   const ativas = tarefas.filter((t) => t.ativo);
   const porNome = (a: TarefaManutencao, b: TarefaManutencao) => proximaExecucao(a).localeCompare(proximaExecucao(b)) || a.nome.localeCompare(b.nome, 'pt-BR');
-  const dividir = (lista: TarefaManutencao[]) => ({
-    atrasadas: lista.filter((t) => tarefaAtrasada(t, hoje)).sort(porNome),
-    paraHoje: lista.filter((t) => !tarefaAtrasada(t, hoje) && proximaExecucao(t) === hoje).sort(porNome),
-  });
+  const dividir = (lista: TarefaManutencao[]) => {
+    const pendentes = lista.filter((t) => !feitasHoje.has(t.id));
+    return {
+      atrasadas: pendentes.filter((t) => tarefaAtrasada(t, hoje)).sort(porNome),
+      paraHoje: pendentes.filter((t) => !tarefaAtrasada(t, hoje) && proximaExecucao(t) === hoje).sort(porNome),
+      concluidas: lista.filter((t) => feitasHoje.has(t.id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+    };
+  };
   const grupos: TarefasDeUmaPessoa[] = pessoas.map((p) => ({ chave: p.id, nome: p.nome, ...dividir(ativas.filter((t) => tarefaDaPessoa(t, p.id, membros))) }));
   const sem = dividir(ativas.filter((t) => semResponsavel(t, membros)));
-  if (sem.atrasadas.length > 0 || sem.paraHoje.length > 0) grupos.push({ chave: 'sem', nome: 'Sem responsável', ...sem });
+  if (sem.atrasadas.length > 0 || sem.paraHoje.length > 0 || sem.concluidas.length > 0) grupos.push({ chave: 'sem', nome: 'Sem responsável', ...sem });
   return grupos;
+}
+
+/** Ids das tarefas com execução registrada no dia `hoje`. */
+export function idsFeitasNoDia(historico: Pick<HistoricoTarefa, 'tarefa_id' | 'data_execucao'>[], hoje: string): Set<string> {
+  return new Set(historico.filter((h) => h.data_execucao === hoje).map((h) => h.tarefa_id));
 }
 
 export interface EquilibrioDaPessoa {

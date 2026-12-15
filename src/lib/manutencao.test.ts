@@ -10,6 +10,15 @@ describe('proximaExecucao', () => {
   it('soma a frequência à última execução', () => {
     expect(proximaExecucao({ ultima_execucao: '2026-01-01', frequencia_dias: 30 })).toBe('2026-01-31');
   });
+
+  it('voltando à data original depois de atraso grande, pula os ciclos que já passaram', () => {
+    // Prevista 01/12, feita 15/12, semanal: a próxima do ciclo original é 22/12, não 08/12.
+    expect(proximaExecucao({ ultima_execucao: '2026-12-15', proxima_a_partir_de: '2026-12-01', frequencia_dias: 7 })).toBe('2026-12-22');
+    // Atraso menor que um ciclo: continua no ciclo original.
+    expect(proximaExecucao({ ultima_execucao: '2026-12-03', proxima_a_partir_de: '2026-12-01', frequencia_dias: 7 })).toBe('2026-12-08');
+    // Feita exatamente numa data do ciclo: vai para a seguinte.
+    expect(proximaExecucao({ ultima_execucao: '2026-12-08', proxima_a_partir_de: '2026-12-01', frequencia_dias: 7 })).toBe('2026-12-15');
+  });
 });
 
 describe('adiar e pular', () => {

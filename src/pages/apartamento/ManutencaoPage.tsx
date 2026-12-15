@@ -19,6 +19,8 @@ import { contarFiltrosDoTipo, FILTROS_VAZIOS, filtrarTarefas, guardarFiltros, ha
 import { ocorrenciasNoIntervalo, proximaExecucao } from '../../lib/manutencao';
 import { useTagsItens } from '../../hooks/useTagsItens';
 import { useDefinirClassificacoesTarefa, useTodasTarefaClassificacoes } from '../../hooks/useTarefaClassificacoes';
+import { useMostrarConcluidas } from '../../hooks/useMostrarConcluidas';
+import { idsFeitasNoDia } from '../../lib/painelHoje';
 import { useAdiamentosTarefas, useDefinirAdiamentoTarefa, useHistoricoPessoas, useHistoricoTarefas, useRegistrarExecucaoTarefa } from '../../hooks/useTarefasHistorico';
 import { useCasalMembros, useDocumentosPessoas } from '../../hooks/useDocumentos';
 import { usePessoaLogada } from '../../hooks/usePessoaLogada';
@@ -289,6 +291,15 @@ export function ManutencaoPage() {
   const tarefasFiltradas = useMemo(
     () => filtrarTarefas(tarefas ?? [], comodosPorTarefa, filtros, hojeDia, membrosDosCasais),
     [tarefas, comodosPorTarefa, filtros, hojeDia, membrosDosCasais]
+  );
+  // Feitas hoje ficam ocultas, a menos que se peça para mostrar (ou que o filtro de status peça as feitas).
+  const [mostrarConcluidas, alternarConcluidas] = useMostrarConcluidas('tarefas');
+  const feitasHoje = useMemo(() => idsFeitasNoDia(historico ?? [], hojeDia), [historico, hojeDia]);
+  const concluidasNaLista = tarefasFiltradas.filter((t) => feitasHoje.has(t.id)).length;
+  const mostraConcluidas = mostrarConcluidas || filtros.status.includes('feita');
+  const tarefasVisiveis = useMemo(
+    () => (mostraConcluidas ? tarefasFiltradas : tarefasFiltradas.filter((t) => !feitasHoje.has(t.id))),
+    [mostraConcluidas, tarefasFiltradas, feitasHoje]
   );
 
   function alternarInstrucoes(id: string) {
@@ -639,11 +650,13 @@ export function ManutencaoPage() {
 
       {isLoading ? (
         <p>Carregando…</p>
-      ) : tarefasFiltradas.length === 0 ? (
-        <p className="hierarquia-vazio">{tarefas?.length === 0 ? 'Nenhuma tarefa cadastrada ainda.' : 'Nenhuma tarefa com esses filtros.'}</p>
+      ) : tarefasVisiveis.length === 0 ? (
+        <p className="hierarquia-vazio">
+          {tarefas?.length === 0 ? 'Nenhuma tarefa cadastrada ainda.' : tarefasFiltradas.length > 0 ? 'Todas as tarefas desta lista já foram feitas hoje.' : 'Nenhuma tarefa com esses filtros.'}
+        </p>
       ) : visao === 'kanban' ? (
         <ManutencaoKanban
-          tarefas={tarefasFiltradas}
+          tarefas={tarefasVisiveis}
           comodos={tags ?? []}
           atrasoPorTarefa={atrasoPorTarefa}
           pessoas={individuais}
@@ -661,8 +674,8 @@ export function ManutencaoPage() {
         />
       ) : (
         <ul className="lista-contas">
-          {tarefasFiltradas.map((tarefa) => (
-            <ItemDeslizavel key={tarefa.id} className={`manutencao-item${tarefa.ativo ? '' : ' conta-inativa'}`} rotuloAcao="Feita hoje" onDeslizar={() => tratarMarcarFeita(tarefa)}>
+          {tarefasVisiveis.map((tarefa) => (
+            <ItemDeslizavel key={tarefa.id} className={`manutencao-item${tarefa.ativo ? '' : ' conta-inativa'}${feitasHoje.has(tarefa.id) ? ' manutencao-item-concluida' : ''}`} rotuloAcao="Feita hoje" onDeslizar={() => tratarMarcarFeita(tarefa)}>
               <div>
                 {tarefa.instrucoes ? (
                   <button type="button" className="manutencao-nome-botao" aria-expanded={instrucoesAbertas.has(tarefa.id)} onClick={() => alternarInstrucoes(tarefa.id)} title={instrucoesAbertas.has(tarefa.id) ? 'Ocultar instruções' : 'Mostrar instruções'}>
@@ -675,6 +688,7 @@ export function ManutencaoPage() {
                 <span className="conta-detalhe">
                   <TagsChips tags={tarefaClassificacoes?.get(tarefa.id)} /> · {rotuloPeriodo(tarefa.frequencia_dias)}{tarefa.dias_semana.length > 0 ? ` (${resumoDosDias(tarefa.dias_semana)})` : ''} · próxima em {formatarData(proximaExecucao(tarefa))}
                 </span>
+                {feitasHoje.has(tarefa.id) && <span className="tag-chip manutencao-chip-concluida">Feita hoje</span>}
                 {textoDoResponsavel(tarefa, membrosDosCasais, nomePorPessoa) && <span className="tag-chip">{textoDoResponsavel(tarefa, membrosDosCasais, nomePorPessoa)}</span>}
                 <SeloAdiamento tarefa={tarefa} adiamento={infoAdiamentoPorTarefa.get(tarefa.id) ?? null} />
                 {atrasoPorTarefa.get(tarefa.id)?.data_prevista && (
@@ -701,6 +715,11 @@ export function ManutencaoPage() {
             </ItemDeslizavel>
           ))}
         </ul>
+      )}
+      {!isLoading && concluidasNaLista > 0 && !filtros.status.includes('feita') && (
+        <button type="button" className="manutencao-botao-concluidas" onClick={alternarConcluidas} aria-pressed={mostrarConcluidas}>
+          {mostrarConcluidas ? 'Ocultar concluídas' : `Mostrar concluídas (${concluidasNaLista})`}
+        </button>
       )}
 
       <div className="calendario-cabecalho-mes">
