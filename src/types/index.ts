@@ -476,3 +476,11 @@ export interface BlocoHoje {
   chave: ChaveAssuntoHoje;
   modo: ModoBlocoHoje;
 }
+
+/** Esquema de cores criado por um login (Settings > App). Cores: token (sem "--") -> hex. */
+export interface EsquemaPersonalizado {
+  id: string;
+  nome: string;
+  claro: Record<string, string>;
+  escuro: Record<string, string>;
+}

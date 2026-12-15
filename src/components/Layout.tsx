@@ -1,3 +1,4 @@
+import { EsquemasPersonalizados } from './EsquemasPersonalizados';
 import type { ReactNode } from 'react';
 import { useTema, type TemaPref } from '../hooks/useTema';
 import { APP_NAME } from '../config';
@@ -40,6 +41,7 @@ function LayoutInterno({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-layout">
+      <EsquemasPersonalizados />
       <header className="app-header">
         <div className="app-header-top">
           <h1 className="app-title">{APP_NAME}</h1>

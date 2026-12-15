@@ -12,6 +12,7 @@ import {
   useDocumentosPendentes,
   useProximosVencimentosPessoais,
 } from '../hooks/useDocumentos';
+import { useEsquemasPersonalizados } from '../hooks/useEsquemasPersonalizados';
 import { useHojePreferencias } from '../hooks/useHojePreferencias';
 import { useIconesUsos } from '../hooks/useIconesUsos';
 import { usePermissoes } from '../hooks/usePermissoes';
@@ -120,6 +121,7 @@ export function AquecimentoOffline({ onTerminou }: { onTerminou: () => void }) {
   useAbasConfig();
   useIconesUsos();
   useHojePreferencias();
+  useEsquemasPersonalizados();
 
   // Finanças (só leitura): contas, categorias, acessos, regras e os lançamentos do mês atual e do anterior,
   // para qualquer escopo (eu, quem compartilhou, Conjunto). O resumo geral guarda os últimos 6 meses.

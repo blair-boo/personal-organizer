@@ -36,6 +36,7 @@ import { BancoDeLancamentosPage } from './pages/settings/BancoDeLancamentosPage'
 import { CalendarioPage } from './pages/settings/CalendarioPage';
 import { IconesPage } from './pages/settings/IconesPage';
 import { BackupPage } from './pages/settings/BackupPage';
+import { EditarCoresPage } from './pages/settings/EditarCoresPage';
 import { AppPage } from './pages/settings/AppPage';
 import { UsuariosPage } from './pages/settings/UsuariosPage';
 import { CasaisPage } from './pages/settings/CasaisPage';
@@ -118,6 +119,7 @@ export const router = createBrowserRouter(
             { path: 'calendario', element: <CalendarioPage /> },
             { path: 'backup', element: <BackupPage /> },
             { path: 'app', element: <AppPage /> },
+            { path: 'app/cores/:id', element: <EditarCoresPage /> },
           ],
         },
         { path: '*', element: <Navigate to="/" replace /> },
