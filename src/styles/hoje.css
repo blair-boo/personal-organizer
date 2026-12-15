@@ -288,3 +288,20 @@
   border: 1px solid var(--border);
   font-weight: 500;
 }
+
+/* Tarefa concluída hoje (aparece só com "Mostrar concluídas") */
+.hoje-tarefa-marcada {
+  display: inline-block;
+  box-sizing: border-box;
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.hoje-tarefa-concluida .hoje-tarefa-nome {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.hoje-botao-concluidas {
+  margin-top: 8px;
+}

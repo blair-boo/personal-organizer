@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { equilibrioDoMes, tarefasPorPessoa } from './painelHoje';
+import { equilibrioDoMes, idsFeitasNoDia, tarefasPorPessoa } from './painelHoje';
 import type { HistoricoPessoa, HistoricoTarefa, PessoaDocumentos, TarefaManutencao } from '../types';
 
 const HOJE = '2026-11-23';
@@ -72,5 +72,20 @@ describe('equilibrioDoMes', () => {
 
   it('mês sem execuções fica zerado', () => {
     expect(equilibrioDoMes(historico, quem, [eduardo], '2026-09')).toEqual({ execucoes: 0, semRegistro: 0, pessoas: [{ pessoaId: 'e', nome: 'Eduardo', sozinha: 0, junto: 0, total: 0 }] });
+  });
+});
+
+describe('tarefas feitas hoje', () => {
+  it('saem das pendentes e vão para concluídas, mesmo se o cálculo ainda a desse como atrasada', () => {
+    const t = tarefa('a', '2026-11-01', 7);
+    const r = tarefasPorPessoa([t], [eduardo], membros, HOJE, new Set(['a']));
+    const sem = r.find((g) => g.chave === 'sem')!;
+    expect(sem.atrasadas).toHaveLength(0);
+    expect(sem.concluidas.map((x) => x.id)).toEqual(['a']);
+  });
+
+  it('idsFeitasNoDia pega só as do dia', () => {
+    const ids = idsFeitasNoDia([{ tarefa_id: 'a', data_execucao: HOJE }, { tarefa_id: 'b', data_execucao: '2026-11-22' }], HOJE);
+    expect([...ids]).toEqual(['a']);
   });
 });

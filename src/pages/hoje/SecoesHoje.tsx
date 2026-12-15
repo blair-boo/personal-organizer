@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { IconePng } from '../../components/IconeSupabase';
 import { useBackupStatus } from '../../hooks/useBackupStatus';
+import { useMostrarConcluidas } from '../../hooks/useMostrarConcluidas';
 import { useCategorias } from '../../hooks/useCategorias';
 import { useDocumentosPendentes, useDocumentosPessoas } from '../../hooks/useDocumentos';
 import { useItens } from '../../hooks/useItens';
@@ -64,6 +65,15 @@ function LinhaPendente({ item, para }: { item: ItemPendente; para: string }) {
 }
 
 /** Tarefa na lista do Hoje: círculo para marcar como feita (quem pode editar Tarefas) e o nome. */
+function LinhaTarefaConcluida({ tarefa }: { tarefa: TarefaManutencao }) {
+  return (
+    <li className="hoje-tarefa hoje-tarefa-concluida">
+      <span className="hoje-tarefa-marcar hoje-tarefa-marcada" role="img" aria-label="Feita hoje" title="Feita hoje" />
+      <span className="hoje-tarefa-nome">{tarefa.nome}</span>
+    </li>
+  );
+}
+
 function LinhaTarefa({ tarefa, atrasada, onFeita }: { tarefa: TarefaManutencao; atrasada: boolean; onFeita?: (t: TarefaManutencao) => void }) {
   return (
     <li className={`hoje-tarefa${atrasada ? ' hoje-atrasada' : ''}`}>
@@ -83,38 +93,48 @@ function LinhaTarefa({ tarefa, atrasada, onFeita }: { tarefa: TarefaManutencao; 
 }
 
 function SecaoTarefas({ onFeita }: { onFeita?: (t: TarefaManutencao) => void }) {
-  const { grupos, carregando, erro } = useTarefasDoHoje();
+  const { grupos, totalConcluidas, carregando, erro } = useTarefasDoHoje();
+  const [mostrarConcluidas, alternarConcluidas] = useMostrarConcluidas('hoje');
+  const visiveis = (g: (typeof grupos)[number]) => g.atrasadas.length + g.paraHoje.length + (mostrarConcluidas ? g.concluidas.length : 0);
   return (
     <Secao titulo="Tarefas" abrir={{ para: '/apartamento/tarefas', texto: 'Abrir Tarefas' }}>
       {carregando ? (
         <p>Carregando…</p>
       ) : erro ? (
         <p role="alert">Não foi possível carregar as tarefas.</p>
-      ) : grupos.every((g) => g.atrasadas.length === 0 && g.paraHoje.length === 0) ? (
+      ) : grupos.every((g) => visiveis(g) === 0) ? (
         <p className="hierarquia-vazio">Nenhuma tarefa atrasada ou para hoje.</p>
       ) : (
-        grupos.map((g) => (
-          <div key={g.chave} className="hoje-grupo">
-            <h4>{g.nome}</h4>
-            {g.atrasadas.length === 0 && g.paraHoje.length === 0 ? (
-              <p className="hierarquia-vazio">Tudo em dia.</p>
-            ) : (
-              <ul className="hoje-lista hoje-lista-tarefas">
-                {g.atrasadas.map((t) => (
-                  <LinhaTarefa key={t.id} tarefa={t} atrasada onFeita={onFeita} />
-                ))}
-                {g.paraHoje.map((t) => (
-                  <LinhaTarefa key={t.id} tarefa={t} atrasada={false} onFeita={onFeita} />
-                ))}
-              </ul>
-            )}
-            {g.atrasadas.length > 0 && g.chave !== 'sem' && (
-              <Link to={`/apartamento/tarefas?filtro=atrasadas&pessoa=${g.chave}`}>
-                Ver {textoQuantidade(g.atrasadas.length, 'atrasada', 'atrasadas')} de {g.nome}
-              </Link>
-            )}
-          </div>
-        ))
+        grupos
+          .filter((g) => g.chave !== 'sem' || visiveis(g) > 0)
+          .map((g) => (
+            <div key={g.chave} className="hoje-grupo">
+              <h4>{g.nome}</h4>
+              {visiveis(g) === 0 ? (
+                <p className="hierarquia-vazio">Tudo em dia.</p>
+              ) : (
+                <ul className="hoje-lista hoje-lista-tarefas">
+                  {g.atrasadas.map((t) => (
+                    <LinhaTarefa key={t.id} tarefa={t} atrasada onFeita={onFeita} />
+                  ))}
+                  {g.paraHoje.map((t) => (
+                    <LinhaTarefa key={t.id} tarefa={t} atrasada={false} onFeita={onFeita} />
+                  ))}
+                  {mostrarConcluidas && g.concluidas.map((t) => <LinhaTarefaConcluida key={t.id} tarefa={t} />)}
+                </ul>
+              )}
+              {g.atrasadas.length > 0 && g.chave !== 'sem' && (
+                <Link to={`/apartamento/tarefas?filtro=atrasadas&pessoa=${g.chave}`}>
+                  Ver {textoQuantidade(g.atrasadas.length, 'atrasada', 'atrasadas')} de {g.nome}
+                </Link>
+              )}
+            </div>
+          ))
+      )}
+      {!carregando && !erro && totalConcluidas > 0 && (
+        <button type="button" className="hoje-botao-concluidas" onClick={alternarConcluidas} aria-pressed={mostrarConcluidas}>
+          {mostrarConcluidas ? 'Ocultar concluídas' : `Mostrar concluídas (${totalConcluidas})`}
+        </button>
       )}
     </Secao>
   );
