@@ -23,14 +23,14 @@ const MENSAGEM: Partial<Record<SituacaoLeitor, string>> = {
   preencheu: 'Confira os campos destacados antes de salvar.',
   nada_novo: 'Li o arquivo, mas não havia nada para completar: o que já está preenchido não é trocado.',
   falhou: 'Não consegui ler este arquivo. Tente uma foto de frente, com boa luz e sem reflexo, ou preencha à mão. Com a caixa marcada, o arquivo fica guardado.',
-  sem_internet: 'Sem internet não consegui abrir o leitor. Ele fica no aparelho depois da primeira leitura. Preencha à mão ou tente de novo com internet.',
+  sem_leitor: 'Não consegui baixar o leitor de fotos. Ele fica no aparelho depois da primeira leitura. Confira a internet e tente de novo, ou preencha à mão.',
 };
 
 /** "Ler documento", o andamento e o resultado da leitura. */
 export function BotaoLerDocumento({ leitor, arquivos, disabled = false }: { leitor: Leitor; arquivos: (() => Promise<Blob>)[]; disabled?: boolean }) {
   const { situacao, etapa, ler } = leitor;
   const lendo = situacao === 'lendo';
-  const falhou = situacao === 'falhou' || situacao === 'sem_internet';
+  const falhou = situacao === 'falhou' || situacao === 'sem_leitor';
   return (
     <div className="leitor">
       <button type="button" onClick={() => void ler(arquivos)} disabled={disabled || lendo || arquivos.length === 0}>

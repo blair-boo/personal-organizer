@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ArquivoLido } from '../lib/leitorTexto';
+import { ERRO_LEITOR_NAO_BAIXADO, type ArquivoLido } from '../lib/leitorTexto';
 
 interface OpcoesLeitor<T> {
   interpretar: (lido: ArquivoLido) => T;
@@ -8,7 +8,7 @@ interface OpcoesLeitor<T> {
   aplicar: (resultado: T) => number;
 }
 
-export type SituacaoLeitor = 'parado' | 'lendo' | 'preencheu' | 'nada_novo' | 'falhou' | 'sem_internet';
+export type SituacaoLeitor = 'parado' | 'lendo' | 'preencheu' | 'nada_novo' | 'falhou' | 'sem_leitor';
 
 export interface Leitor {
   situacao: SituacaoLeitor;
@@ -40,6 +40,7 @@ export function useLeitor<T>(opcoes: OpcoesLeitor<T>): Leitor {
     setSituacao('lendo');
     let lidos = 0;
     let preenchidos = 0;
+    let semLeitor = false;
     for (const abrir of arquivos) {
       setEtapa('Abrindo o arquivo…');
       try {
@@ -51,12 +52,13 @@ export function useLeitor<T>(opcoes: OpcoesLeitor<T>): Leitor {
         preenchidos += atuais.current.aplicar(resultado);
       } catch (erro) {
         // Um arquivo ruim (com senha, cortado) não impede os outros; quem lê vê a mensagem de falha.
+        if (erro instanceof Error && erro.name === ERRO_LEITOR_NAO_BAIXADO) semLeitor = true;
         console.warn('Leitura de documento falhou:', erro);
       }
     }
     if (!montado.current) return;
     setEtapa('');
-    setSituacao(preenchidos > 0 ? 'preencheu' : lidos > 0 ? 'nada_novo' : navigator.onLine ? 'falhou' : 'sem_internet');
+    setSituacao(preenchidos > 0 ? 'preencheu' : lidos > 0 ? 'nada_novo' : semLeitor ? 'sem_leitor' : 'falhou');
   }
 
   return { situacao, etapa, ler };

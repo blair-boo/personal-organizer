@@ -1,5 +1,5 @@
 import type { Worker } from 'tesseract.js';
-import type { ArquivoLido, Trecho } from './leitorTexto';
+import { ERRO_LEITOR_NAO_BAIXADO, type ArquivoLido, type Trecho } from './leitorTexto';
 import { carregarPdfjs } from './pdfTexto';
 
 /**
@@ -14,6 +14,8 @@ const MAXIMO_PAGINAS_IMAGEM = 4;
 const LADO_IDEAL = 2400;
 const AUMENTO_MAXIMO = 2.5;
 const CONFIANCA_MINIMA = 25;
+/** Inclinação (cerca de meio grau) a partir da qual vale ler a foto de novo, já reta. */
+const QUEDA_PARA_ENDIREITAR = 0.01;
 
 type Avisar = (etapa: string) => void;
 
@@ -38,9 +40,23 @@ function prepararImagem(fonte: CanvasImageSource, largura: number, altura: numbe
   return tela;
 }
 
+/** Os arquivos do Tesseract não vieram (primeira leitura sem internet). O Tesseract sozinho ficaria esperando sem avisar. */
+async function garantirArquivosDoLeitor(pasta: string): Promise<void> {
+  try {
+    const respostas = await Promise.all(['worker.min.js', 'nucleo.wasm.js', 'por.traineddata.gz'].map((nome) => fetch(pasta + nome)));
+    if (respostas.some((r) => !r.ok)) throw new Error('arquivo do leitor não encontrado');
+    await Promise.all(respostas.map((r) => r.arrayBuffer()));
+  } catch (causa) {
+    const erro = new Error('Os arquivos do leitor não puderam ser baixados.', { cause: causa });
+    erro.name = ERRO_LEITOR_NAO_BAIXADO;
+    throw erro;
+  }
+}
+
 async function abrirReconhecedor(): Promise<Worker> {
-  const { createWorker, OEM, PSM } = await import('tesseract.js');
   const pasta = enderecoDoLeitor();
+  await garantirArquivosDoLeitor(pasta);
+  const { createWorker, OEM, PSM } = await import('tesseract.js');
   const reconhecedor = await createWorker('por', OEM.LSTM_ONLY, {
     workerPath: `${pasta}worker.min.js`,
     corePath: `${pasta}nucleo.wasm.js`,
@@ -64,14 +80,38 @@ function inclinacao(bases: { x0: number; y0: number; x1: number; y1: number }[])
   return medidas.find((m) => (soma += m.peso) >= metade)?.queda ?? 0;
 }
 
+/** Gira a imagem para as linhas ficarem retas. */
+function endireitar(tela: HTMLCanvasElement, queda: number): HTMLCanvasElement {
+  const reta = document.createElement('canvas');
+  reta.width = tela.width;
+  reta.height = tela.height;
+  const pincel = reta.getContext('2d');
+  if (!pincel) return tela;
+  pincel.fillStyle = '#fff';
+  pincel.fillRect(0, 0, reta.width, reta.height);
+  pincel.translate(reta.width / 2, reta.height / 2);
+  pincel.rotate(-Math.atan(queda));
+  pincel.drawImage(tela, -tela.width / 2, -tela.height / 2);
+  return reta;
+}
+
+async function reconhecerLinhas(reconhecedor: Worker, tela: HTMLCanvasElement) {
+  const { data } = await reconhecedor.recognize(tela, {}, { blocks: true, text: false });
+  return (data.blocks ?? []).flatMap((bloco) => bloco.paragraphs.flatMap((paragrafo) => paragrafo.lines));
+}
+
 async function lerImagem(reconhecedor: Worker, tela: HTMLCanvasElement, pagina: number): Promise<ArquivoLido> {
   const { lerCodigosDoDocumento } = await import('./rmqr');
   const pincel = tela.getContext('2d', { willReadFrequently: true });
   // Código ilegível não impede a leitura do texto.
   const codigos = pincel ? await lerCodigosDoDocumento(pincel.getImageData(0, 0, tela.width, tela.height)).catch(() => []) : [];
-  const { data } = await reconhecedor.recognize(tela, {}, { blocks: true, text: false });
-  const linhas = (data.blocks ?? []).flatMap((bloco) => bloco.paragraphs.flatMap((paragrafo) => paragrafo.lines));
-  const queda = inclinacao(linhas.map((l) => l.baseline));
+  let linhas = await reconhecerLinhas(reconhecedor, tela);
+  let queda = inclinacao(linhas.map((l) => l.baseline));
+  if (Math.abs(queda) > QUEDA_PARA_ENDIREITAR) {
+    // Linhas compridas e juntas (o código do pé do passaporte) se misturam na foto torta: endireita e lê de novo.
+    linhas = await reconhecerLinhas(reconhecedor, endireitar(tela, queda));
+    queda = inclinacao(linhas.map((l) => l.baseline));
+  }
   const trechos: Trecho[] = linhas.flatMap((linha) => {
     // Foto torta: tudo é medido pela linha de base, já endireitada, senão campos lado a lado viram linhas diferentes.
     const base = linha.baseline.y0 - queda * linha.baseline.x0;
@@ -87,7 +127,7 @@ async function lerFoto(arquivo: Blob, avisar: Avisar): Promise<ArquivoLido> {
   const foto = await createImageBitmap(arquivo, { imageOrientation: 'from-image' });
   const tela = prepararImagem(foto, foto.width, foto.height);
   foto.close();
-  avisar('Preparando o leitor…');
+  avisar('Preparando o leitor (na primeira vez demora mais)…');
   const reconhecedor = await abrirReconhecedor();
   try {
     avisar('Lendo a imagem…');
@@ -124,7 +164,7 @@ async function textoDoPdf({ pdfjs, pdf }: PdfAberto): Promise<ArquivoLido> {
 
 async function imagensDoPdf({ pdf }: PdfAberto, avisar: Avisar): Promise<ArquivoLido> {
   const lido: ArquivoLido = { trechos: [], codigos: [] };
-  avisar('Preparando o leitor…');
+  avisar('Preparando o leitor (na primeira vez demora mais)…');
   const reconhecedor = await abrirReconhecedor();
   try {
     const paginas = Math.min(pdf.numPages, MAXIMO_PAGINAS_IMAGEM);

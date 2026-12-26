@@ -57,8 +57,9 @@ export function ItensPage() {
                 <strong>{item.nome}</strong>
                 <span className="conta-detalhe">
                   <TagsChips tags={itemTags?.get(item.id)} />
-                  {item.valor != null && ` · ${formatarMoeda(item.valor)}`}
-                  {cobertura.has(item.id) && ` · Coberto até ${garantiaAte(item)}`}
+                </span>
+                <span className="conta-detalhe">
+                  {[item.valor != null ? formatarMoeda(item.valor) : '', cobertura.has(item.id) ? `Coberto até ${garantiaAte(item)}` : ''].filter(Boolean).join(' · ')}
                 </span>
               </div>
               <button type="button" className="btn-icone" onClick={() => setModal({ item })} disabled={garantias.isLoading} title="Ver e editar" aria-label={`Ver e editar ${item.nome}`}>

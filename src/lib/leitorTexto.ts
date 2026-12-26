@@ -5,6 +5,9 @@ import { semAcento } from './leitorValidacao';
  * ("Data de emissão") e pega o valor ao lado ou embaixo de cada um, dentro da coluna do rótulo.
  */
 
+/** `name` do erro de quando o leitor de fotos não está no aparelho e não deu para baixar. */
+export const ERRO_LEITOR_NAO_BAIXADO = 'LeitorNaoBaixado';
+
 /** Um pedaço de texto com a posição na página (origem no canto de cima, à esquerda). */
 export interface Trecho {
   texto: string;
