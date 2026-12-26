@@ -48,6 +48,8 @@ export const ABAS_PADRAO: Record<GrupoAbas, AbaPadrao[]> = {
     { chave: 'apartamento:itens', rotulo: 'Itens' },
     { chave: 'apartamento:projetos', rotulo: 'Projetos' },
     { chave: 'apartamento:tarefas', rotulo: 'Tarefas' },
+    // Os mesmos documentos de Documentos > Apartamento, com a mesma permissão (src/lib/permissoesAbas.ts).
+    { chave: 'apartamento:documentos', rotulo: 'Documentos' },
   ],
   documentos: [
     { chave: 'documentos:pessoais', rotulo: 'Pessoais' },

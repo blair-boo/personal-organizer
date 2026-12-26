@@ -69,3 +69,10 @@ export async function lerCodigos(imagem: ImageData | Blob): Promise<string[]> {
   const achados = await readBarcodes(imagem, { formats: ['RMQRCode', 'QRCode'], tryHarder: true, maxNumberOfSymbols: 1 });
   return achados.filter((a) => a.isValid).map((a) => a.text);
 }
+
+/** Lê os códigos de um documento (QR Code da nota, código de barras do cartão ou do boleto). */
+export async function lerCodigosDoDocumento(imagem: ImageData | Blob): Promise<string[]> {
+  prepararModulos();
+  const achados = await readBarcodes(imagem, { formats: ['QRCode', 'Code128', 'ITF'], tryHarder: true, maxNumberOfSymbols: 8 });
+  return [...new Set(achados.filter((a) => a.isValid).map((a) => a.text))];
+}

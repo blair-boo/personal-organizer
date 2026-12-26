@@ -11,7 +11,6 @@ export interface DadosItem {
   marca: string | null;
   modelo: string | null;
   data_compra: string | null;
-  garantia_ate: string | null;
   valor: number | null;
   observacoes: string | null;
 }
@@ -29,17 +28,13 @@ export function useItens() {
 
 const ORDEM = { campo: 'nome' };
 
-/** Cria o item (funciona sem internet: o id nasce no aparelho). */
+/** Cria o item com o id gerado no aparelho: funciona sem internet, e salvar de novo depois de um erro não repete o item. */
 export function useCriarItem() {
   const qc = useQueryClient();
   return useMutation({
     onMutate: SEM_BLOQUEIO_OFFLINE,
-    mutationFn: async (dados: DadosItem) => {
-      const item = { id: crypto.randomUUID(), ...dados } as Item;
-      const resultado = await executarOuEnfileirar(qc, 'tabela.inserir', { tabela: 'itens', consulta: QUERY_KEY, linha: item, ordenarPor: ORDEM });
-      return { item, resultado };
-    },
-    onSuccess: ({ resultado }) => aposGravar(qc, [QUERY_KEY])(resultado),
+    mutationFn: ({ id, dados }: { id: string; dados: DadosItem }) => executarOuEnfileirar(qc, 'tabela.inserir', { tabela: 'itens', consulta: QUERY_KEY, linha: { id, ...dados }, ordenarPor: ORDEM }),
+    onSuccess: aposGravar(qc, [QUERY_KEY]),
   });
 }
 
@@ -57,7 +52,11 @@ export function useExcluirItem() {
   const qc = useQueryClient();
   return useMutation({
     onMutate: SEM_BLOQUEIO_OFFLINE,
-    mutationFn: (id: string) => executarOuEnfileirar(qc, 'tabela.excluir', { tabela: 'itens', consultas: [QUERY_KEY], ids: [id] }),
-    onSuccess: aposGravar(qc, [QUERY_KEY]),
+    /** `caminhos`: arquivos do item e das garantias, que saem do bucket depois da linha. */
+    mutationFn: async ({ id, caminhos }: { id: string; caminhos: string[] }) => {
+      const resultado = await executarOuEnfileirar(qc, 'tabela.excluir', { tabela: 'itens', consultas: [QUERY_KEY], ids: [id] });
+      return caminhos.length > 0 ? executarOuEnfileirar(qc, 'arquivo.excluir', { bucket: 'itens-docs', caminhos }) : resultado;
+    },
+    onSuccess: aposGravar(qc, [QUERY_KEY, ['itens_garantias']]),
   });
 }

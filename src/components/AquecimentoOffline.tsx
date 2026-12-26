@@ -20,6 +20,8 @@ import { usePermissoes } from '../hooks/usePermissoes';
 import { useItemDocumentos } from '../hooks/useItemDocumentos';
 import { useTodosItemTags } from '../hooks/useItemTags';
 import { useItens } from '../hooks/useItens';
+import { useItensGarantias } from '../hooks/useItensGarantias';
+import { useParcelas } from '../hooks/useParcelas';
 import { useProjetoAnexos } from '../hooks/useProjetoAnexos';
 import { useProjetos } from '../hooks/useProjetos';
 import { useStorageAnexos, useStorageCaixaAnexos } from '../hooks/useStorageAnexos';
@@ -96,6 +98,8 @@ function AquecerDocumentos({ area, pessoaId, gatoId }: { area: AreaDocumento; pe
  */
 export function AquecimentoOffline({ onTerminou }: { onTerminou: () => void }) {
   const itens = useItens();
+  useItensGarantias();
+  useParcelas();
   const projetos = useProjetos();
   const tarefas = useTarefasManutencao();
   const pessoas = useDocumentosPessoas();

@@ -10,27 +10,36 @@ import {
   useSalvarLocaisRenovacao,
   type DadosCampoDocumento,
 } from '../hooks/useDocumentos';
+import { useLeitor } from '../hooks/useLeitor';
+import { hojeIso } from '../lib/datas';
 import { camposDoFormulario, dadosConhecidos, separarParaGravar, temValidade, valoresSalvos, valoresSugeridos, type CampoPadrao, type ValoresCampos } from '../lib/documentosPadrao';
 import { semPreenchimento } from '../lib/documentosPendentes';
 import { mensagemDeErro } from '../lib/erros';
+import { sugerirCampos } from '../lib/leitorIptu';
+import { documentoTemDados, lerDocumentoPessoal, temLeitor, type DocumentoLido } from '../lib/leitorPessoais';
+import { completarLinhas, completarVazios } from '../lib/leitorValidacao';
 import { NIVEL_CRIAR, NIVEL_EXCLUIR, type Nivel } from '../lib/pessoasVisiveis';
 import { colunasDaValidade, SEM_VALIDADE, validadeDoDocumento } from '../lib/validadeDocumento';
 import type { Documento, DocumentoCampo, DocumentoLocalRenovacao, PessoaDocumentos } from '../types';
-import { EditorAnexosDocumento } from './AnexosDocumento';
-import { EditorCampos, type LinhaCampo } from './EditorCampos';
+import { EditorAnexosDocumento, useGuardarAnexos } from './AnexosDocumento';
+import { EditorCampos, linhaCampo, type LinhaCampo } from './EditorCampos';
+import { classeLido, RotuloLido, type ArquivoNovo } from './LeitorDocumento';
 import { BotaoSalvarModal, ModalBase } from './ModalBase';
 import { Pilulas } from './Pilulas';
 import { useToast } from './Toast';
 import { ValidadeDocumento, type LinhaLocal } from './ValidadeDocumento';
 
+/** Chave da validade entre os campos lidos (não é um campo do modelo). */
+const VALIDADE = 'validade do documento';
+
 const FORMATO_ISO = /^(\d{4}-\d{2}-\d{2})?$/;
 
-function CampoDoModelo({ campo, valor, onChange }: { campo: CampoPadrao; valor: string; onChange: (valor: string) => void }) {
+function CampoDoModelo({ campo, valor, lido, onChange }: { campo: CampoPadrao; valor: string; lido: boolean; onChange: (valor: string) => void }) {
   // Data que já estava escrita de outro jeito continua como texto, para não sumir do campo.
   const tipoInput = campo.tipo === 'data' && FORMATO_ISO.test(valor) ? 'date' : 'text';
   return (
-    <label>
-      {campo.nome}
+    <label className={classeLido(lido)}>
+      <RotuloLido lido={lido}>{campo.nome}</RotuloLido>
       {campo.tipo === 'texto_longo' ? (
         <textarea rows={3} value={valor} onChange={(e) => onChange(e.target.value)} />
       ) : campo.tipo === 'opcao' ? (
@@ -84,6 +93,26 @@ function EditorDocumento({ campos, locais, sugeridos, ...props }: PropsModal & {
   const [linhasLocais, setLinhasLocais] = useState<LinhaLocal[]>(locais.map((l) => ({ chave: l.id, local: l.local ?? '', endereco: l.endereco ?? '', telefone: l.telefone ?? '' })));
   const [participantes, setParticipantes] = useState(documento.participantes);
   const [salvando, setSalvando] = useState(false);
+  const [arquivos, setArquivos] = useState<ArquivoNovo[]>([]);
+  const guardarAnexos = useGuardarAnexos(documento.id);
+  // Campos do modelo (e a validade) que vieram da leitura e ainda não foram mexidos.
+  const [lidos, setLidos] = useState<ReadonlySet<string>>(new Set());
+
+  const leitor = useLeitor<DocumentoLido>({
+    interpretar: (lido) => (documento.modelo && temLeitor(documento.modelo) ? lerDocumentoPessoal(documento.modelo, lido, hojeIso()) : { valores: {}, validade: null, livres: sugerirCampos(lido, hojeIso()) }),
+    temDados: documentoTemDados,
+    aplicar: (lido) => {
+      const { valores: completos, preenchidos } = completarVazios(valores, lido.valores);
+      const comLivres = completarLinhas(livres, lido.livres, linhaCampo);
+      const poeValidade = !!lido.validade && mostraValidade && validade.tipo === 'data' && !validade.data;
+      setValores(completos);
+      setLivres(comLivres.linhas);
+      if (poeValidade) setValidade({ ...validade, data: lido.validade ?? '' });
+      setLidos((atual) => new Set([...atual, ...preenchidos, ...(poeValidade ? [VALIDADE] : [])]));
+      return preenchidos.length + comLivres.preenchidos + (poeValidade ? 1 : 0);
+    },
+  });
+  const conferido = (campo: string) => setLidos((atual) => new Set([...atual].filter((c) => c !== campo)));
 
   const mostraValidade = !!documento.vencimento_tipo || temValidade(documento.modelo, valores);
   const faltaPessoa = !!participantes && participantes.length < 2;
@@ -111,6 +140,7 @@ function EditorDocumento({ campos, locais, sugeridos, ...props }: PropsModal & {
             .map((l) => ({ local: l.local.trim() || null, endereco: l.endereco.trim() || null, telefone: l.telefone.trim() || null }))
             .filter((l) => l.local || l.endereco || l.telefone);
       if (novosLocais.length > 0 || locais.length > 0) await salvarLocais.mutateAsync(novosLocais);
+      await guardarAnexos(arquivos, setArquivos);
       mostrarToast('Documento salvo.');
       onSalvo();
     } catch (err) {
@@ -120,7 +150,7 @@ function EditorDocumento({ campos, locais, sugeridos, ...props }: PropsModal & {
   }
 
   // Preenchendo pela primeira vez o anexo vem antes dos campos; depois, no fim, como na leitura.
-  const anexos = <EditorAnexosDocumento documentoId={documento.id} podeExcluir={nivel >= NIVEL_EXCLUIR} />;
+  const anexos = <EditorAnexosDocumento documentoId={documento.id} podeExcluir={nivel >= NIVEL_EXCLUIR} novos={arquivos} onNovosChange={setArquivos} leitor={leitor} />;
   const temProximo = !!sequencia && sequencia.atual < sequencia.total;
   return (
     <ModalBase
@@ -129,6 +159,7 @@ function EditorDocumento({ campos, locais, sugeridos, ...props }: PropsModal & {
       onFechar={onFechar}
       classe="modal-edicao"
       titulo={titulo(props)}
+      alterado={arquivos.length > 0 || leitor.situacao === 'preencheu'}
       rodape={
         onPular ? (
           <>
@@ -159,9 +190,29 @@ function EditorDocumento({ campos, locais, sugeridos, ...props }: PropsModal & {
           </>
         )}
         {camposDoFormulario(documento.modelo, valores, documento).map((campo) => (
-          <CampoDoModelo key={campo.nome} campo={campo} valor={valores[campo.nome] ?? ''} onChange={(valor) => setValores({ ...valores, [campo.nome]: valor })} />
+          <CampoDoModelo
+            key={campo.nome}
+            campo={campo}
+            valor={valores[campo.nome] ?? ''}
+            lido={lidos.has(campo.nome)}
+            onChange={(valor) => {
+              setValores({ ...valores, [campo.nome]: valor });
+              conferido(campo.nome);
+            }}
+          />
         ))}
-        {mostraValidade && <ValidadeDocumento valor={validade} onChange={setValidade} locais={linhasLocais} onLocaisChange={setLinhasLocais} />}
+        {mostraValidade && (
+          <ValidadeDocumento
+            valor={validade}
+            onChange={(nova) => {
+              if (nova.data !== validade.data) conferido(VALIDADE);
+              setValidade(nova);
+            }}
+            locais={linhasLocais}
+            onLocaisChange={setLinhasLocais}
+            dataLida={lidos.has(VALIDADE)}
+          />
+        )}
         <EditorCampos campos={livres} onChange={setLivres} />
       </div>
       {!onPular && anexos}

@@ -314,3 +314,53 @@
   display: block;
   margin: 10px 0;
 }
+
+/* Garantias do item e produtos da nota fiscal */
+
+.garantias-lista,
+.nota-produtos {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.garantia-linha {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.garantia-cobertura {
+  display: block;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.garantias-lista > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nota-produto {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.item-da-nota {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.documentos-secao-primeira {
+  margin-top: 0;
+  border-top: none;
+}

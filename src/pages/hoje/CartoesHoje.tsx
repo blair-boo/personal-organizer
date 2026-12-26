@@ -5,6 +5,8 @@ import { useBackupStatus } from '../../hooks/useBackupStatus';
 import { useDocumentosPendentes, useDocumentosPessoas } from '../../hooks/useDocumentos';
 import { useVistos } from '../../hooks/useVistos';
 import { useItens } from '../../hooks/useItens';
+import { useItensGarantias } from '../../hooks/useItensGarantias';
+import { useAvisosParcelas } from '../../hooks/useParcelas';
 import { useNomesUsuarios } from '../../hooks/useNomesUsuarios';
 import { useProjetos } from '../../hooks/useProjetos';
 import { useProximasDatasGatos } from '../../hooks/useProximasDatasGatos';
@@ -130,10 +132,29 @@ function CartaoProximos() {
   return <CartaoResumo valor={carregando ? '…' : total} texto="nos próximos 7 dias" aba={a.aba} rotuloAba={a.rotulo} alerta={false} />;
 }
 
+/** Só aparece quando há parcela vencida ou dentro do prazo de aviso. */
+function CartaoIptu() {
+  const { avisos } = useAvisosParcelas();
+  const a = assuntoHoje('iptu');
+  if (avisos.length === 0) return null;
+  return (
+    <CartaoResumo
+      valor={avisos.length}
+      texto={plural(avisos.length, 'parcela do IPTU para pagar', 'parcelas do IPTU para pagar')}
+      para="/apartamento/documentos"
+      aba={a.aba}
+      rotuloAba={a.rotulo}
+      alerta={avisos.some((p) => p.vencida)}
+    />
+  );
+}
+
 function CartaoGarantias() {
-  const { data: itens, isLoading } = useItens();
+  const itens = useItens();
+  const garantias = useItensGarantias();
+  const isLoading = itens.isLoading || garantias.isLoading;
   const hoje = hojeIso();
-  const total = garantiasVencendo(itens ?? [], hoje, somarDias(hoje, DIAS_GARANTIA)).length;
+  const total = garantiasVencendo(itens.data ?? [], garantias.data ?? [], hoje, somarDias(hoje, DIAS_GARANTIA)).length;
   const a = assuntoHoje('garantias');
   return <CartaoResumo valor={isLoading ? '…' : total} texto={plural(total, 'garantia vencendo em 60 dias', 'garantias vencendo em 60 dias')} para="/apartamento/itens" aba={a.aba} rotuloAba={a.rotulo} alerta={false} />;
 }
@@ -189,6 +210,8 @@ export function CartaoDoAssunto({ chave }: { chave: ChaveAssuntoHoje }) {
       return <CartaoAcerto />;
     case 'proximos_7_dias':
       return <CartaoProximos />;
+    case 'iptu':
+      return <CartaoIptu />;
     case 'garantias':
       return <CartaoGarantias />;
     case 'projetos':

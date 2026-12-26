@@ -85,6 +85,7 @@ export const router = createBrowserRouter(
           element: <ApartamentoLayout />,
           children: [
             { index: true, element: <Navigate to="/apartamento/itens" replace /> },
+            { path: 'documentos', element: <DocumentosAreaPage area="apartamento" /> },
             { path: 'itens', element: <ItensPage /> },
             { path: 'projetos', element: <ProjetosPage /> },
             { path: 'tarefas', element: <ManutencaoPage /> },

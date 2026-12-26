@@ -4,7 +4,7 @@ import { nomeVazioInvalido, resolverAbas } from './abas';
 describe('resolverAbas', () => {
   it('mantém a ordem e os nomes padrão sem configuração', () => {
     const abas = resolverAbas('apartamento', []);
-    expect(abas.map((a) => a.nome)).toEqual(['Itens', 'Projetos', 'Tarefas']);
+    expect(abas.map((a) => a.nome)).toEqual(['Itens', 'Projetos', 'Tarefas', 'Documentos']);
   });
 
   it('aplica nome e ordem salvos', () => {
@@ -13,8 +13,8 @@ describe('resolverAbas', () => {
       { chave: 'apartamento:itens', nome: null, ordem: 1 },
       { chave: 'apartamento:projetos', nome: '', ordem: 2 },
     ]);
-    expect(abas.map((a) => a.chave)).toEqual(['apartamento:tarefas', 'apartamento:itens', 'apartamento:projetos']);
-    expect(abas.map((a) => a.nome)).toEqual(['Reparos', 'Itens', '']);
+    expect(abas.map((a) => a.chave)).toEqual(['apartamento:tarefas', 'apartamento:itens', 'apartamento:projetos', 'apartamento:documentos']);
+    expect(abas.map((a) => a.nome)).toEqual(['Reparos', 'Itens', '', 'Documentos']);
   });
 });
 

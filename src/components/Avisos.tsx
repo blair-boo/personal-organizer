@@ -74,6 +74,20 @@ export function IndicadorGatosVencidos() {
   );
 }
 
+/** Quantas parcelas do IPTU estão vencidas; tocar leva aos documentos do apartamento. Some quando não há nenhuma. */
+export function IndicadorIptuVencido() {
+  const { parcelasVencidas: quantidade } = useAvisos();
+  const navigate = useNavigate();
+  if (quantidade === 0) return null;
+  const texto = quantidade === 1 ? '1 parcela vencida (IPTU)' : `${quantidade} parcelas vencidas (IPTU)`;
+  return (
+    <button type="button" className="indicador-conexao" onClick={() => navigate('/apartamento/documentos')} title={`${texto}: ver os documentos do apartamento`} aria-label={`${texto}: ver os documentos do apartamento`}>
+      <span className="conexao-ponto conexao-offline" aria-hidden="true" />
+      <span>{texto}</span>
+    </button>
+  );
+}
+
 /** Quantas alterações feitas sem internet esperam para ser enviadas; tocar tenta enviar. */
 export function IndicadorPendentes() {
   const pendentes = usePendentes();

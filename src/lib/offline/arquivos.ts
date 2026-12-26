@@ -50,6 +50,7 @@ interface ConsultaEmCache {
 /** Consulta -> bucket dos anexos dela. */
 const BUCKET_POR_CONSULTA: Record<string, string> = {
   item_documentos: 'itens-docs',
+  itens_garantias: 'itens-docs',
   projeto_anexos: 'projetos-anexos',
   documento_anexos: 'confidencial',
   documentos_vistos: 'confidencial',

@@ -29,6 +29,13 @@ export const ABA_SEMPRE_LIBERADA = 'settings:usuarios';
  */
 export const ABA_FAMILIA = 'settings:familia';
 
+/**
+ * Subaba que mostra o mesmo conteúdo de outra: vale a permissão da original (é ela que o banco confere),
+ * e por isso não tem linha própria na tabela.
+ */
+const MESMA_PERMISSAO: Record<string, string> = { 'apartamento:documentos': 'documentos:apartamento' };
+const chaveDaPermissao = (chave: string) => MESMA_PERMISSAO[chave] ?? chave;
+
 /** Principal que tem subabas, e o grupo delas. */
 const GRUPO_DAS_SUBABAS: Record<string, GrupoAbas> = {
   'principal:financas': 'financas',
@@ -52,11 +59,11 @@ export interface LinhaPermissao {
   subabas: AbaPadrao[];
 }
 
-/** Abas principais, cada uma com as subabas (menos as só de admin), na ordem padrão. */
+/** Abas principais, cada uma com as subabas (menos as que não têm permissão própria), na ordem padrão. */
 export function linhasDePermissao(): LinhaPermissao[] {
   return ABAS_PADRAO.principal.map((principal) => {
     const grupo = GRUPO_DAS_SUBABAS[principal.chave];
-    return { principal, subabas: grupo ? ABAS_PADRAO[grupo].filter((a) => a.chave !== ABA_SEMPRE_LIBERADA && a.chave !== ABA_FAMILIA) : [] };
+    return { principal, subabas: grupo ? ABAS_PADRAO[grupo].filter((a) => a.chave !== ABA_SEMPRE_LIBERADA && a.chave !== ABA_FAMILIA && !(a.chave in MESMA_PERMISSAO)) : [] };
   });
 }
 
@@ -95,12 +102,12 @@ export function podeVerAba(permissoes: Permissoes, admin: boolean, chave: string
     const temAbaLiberada = ABAS_PADRAO[GRUPO_DAS_SUBABAS[chave]].some((a) => a.chave === ABA_SEMPRE_LIBERADA);
     return temAbaLiberada || permissaoDe(permissoes, chave).ver || subabasDe(chave).some((s) => permissaoDe(permissoes, s.chave).ver);
   }
-  return permissaoDe(permissoes, chave).ver;
+  return permissaoDe(permissoes, chaveDaPermissao(chave)).ver;
 }
 
 export function podeEditarAba(permissoes: Permissoes, admin: boolean, chave: string): boolean {
   if (admin || chave === ABA_SEMPRE_LIBERADA || chave === ABA_FAMILIA) return true;
-  return permissaoDe(permissoes, chave).editar;
+  return permissaoDe(permissoes, chaveDaPermissao(chave)).editar;
 }
 
 const CHAVES_CONHECIDAS = new Set([...ABAS_PADRAO.principal, ...ABAS_PADRAO.settings, ...ABAS_PADRAO.financas, ...ABAS_PADRAO.apartamento, ...ABAS_PADRAO.documentos].map((a) => a.chave));
@@ -118,7 +125,7 @@ export function chaveDaRota(caminho: string): string | null {
   else if (a === 'apartamento') chave = b ? `apartamento:${b === 'manutencao' ? 'tarefas' : b}` : null;
   else if (a === 'documentos') chave = b ? `documentos:${b}` : null;
   else if (a === 'settings') chave = b ? `settings:${b}` : null;
-  return chave && CHAVES_CONHECIDAS.has(chave) ? chave : null;
+  return chave && CHAVES_CONHECIDAS.has(chave) ? chaveDaPermissao(chave) : null;
 }
 
 /** Tira o prefixo do app (`/personal-organizer/`) do endereço do navegador. */

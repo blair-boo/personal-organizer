@@ -12,7 +12,7 @@ import {
   proximosDias,
   saldoDoMes,
 } from './painelHoje';
-import type { Conta, Item, Lancamento, Projeto } from '../types';
+import type { Conta, Lancamento, Projeto } from '../types';
 
 function lanc(extra: Partial<Lancamento>): Lancamento {
   return {
@@ -104,14 +104,15 @@ describe('proximosDias', () => {
 
 describe('garantias e projetos', () => {
   it('garantias entre hoje e o limite, da mais próxima', () => {
-    const itens = [
-      { id: '1', nome: 'Geladeira', garantia_ate: '2027-01-30' },
-      { id: '2', nome: 'TV', garantia_ate: '2026-12-20' },
-      { id: '3', nome: 'Velho', garantia_ate: '2026-01-01' },
-      { id: '4', nome: 'Sem', garantia_ate: null },
-      { id: '5', nome: 'Longe', garantia_ate: '2028-01-01' },
-    ] as Item[];
-    expect(garantiasVencendo(itens, '2026-12-15', '2027-02-13').map((i) => i.nome)).toEqual(['TV', 'Geladeira']);
+    const itens = ['Geladeira', 'TV', 'Velho', 'Sem', 'Longe'].map((nome, i) => ({ id: String(i + 1), nome }));
+    const garantias = [
+      { item_id: '1', fim: '2027-01-30' },
+      { item_id: '2', fim: '2026-12-20' },
+      { item_id: '3', fim: '2026-01-01' },
+      { item_id: '5', fim: '2026-12-31' },
+      { item_id: '5', fim: '2028-01-01' },
+    ];
+    expect(garantiasVencendo(itens, garantias, '2026-12-15', '2027-02-13').map((g) => [g.item.nome, g.ate])).toEqual([['TV', '2026-12-20'], ['Geladeira', '2027-01-30']]);
   });
 
   it('projetos em andamento, do mais antigo', () => {

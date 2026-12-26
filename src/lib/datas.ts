@@ -81,3 +81,11 @@ export function somarPeriodo(dataIso: string, quantidade: number, unidade: 'dias
     unidade === 'meses' ? new Date(ano, mes - 1 + quantidade, dia) : new Date(ano + quantidade, mes - 1, dia);
   return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
 }
+
+/** Soma meses a uma data sem passar do fim do mês: 31/01 mais 1 mês é 28/02, nunca 03/03. */
+export function somarMesesNaData(dataIso: string, meses: number): string {
+  const competencia = somarMeses(dataIso.slice(0, 7), meses);
+  const dia = `${competencia}-${dataIso.slice(8)}`;
+  const ultimo = ultimoDiaDaCompetencia(competencia);
+  return dia > ultimo ? ultimo : dia;
+}

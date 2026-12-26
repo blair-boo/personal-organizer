@@ -23,14 +23,23 @@ export function useItemDocumentos(itemId: string) {
       if (error) throw error;
       return data as ItemDocumento[];
     },
+    enabled: !!itemId,
   });
 }
 
-export function useAdicionarDocumentoItem(itemId: string, nomeItem: string) {
+export interface NovoDocumentoItem {
+  itemId: string;
+  nomeItem: string;
+  arquivo: File;
+  tipo: TipoDocumentoItem;
+  descricao: string | null;
+}
+
+export function useAdicionarDocumentoItem() {
   const qc = useQueryClient();
   return useMutation({
     onMutate: SEM_BLOQUEIO_OFFLINE,
-    mutationFn: ({ arquivo, tipo, descricao }: { arquivo: File; tipo: TipoDocumentoItem; descricao: string | null }) =>
+    mutationFn: ({ itemId, nomeItem, arquivo, tipo, descricao }: NovoDocumentoItem) =>
       executarOuEnfileirar(qc, 'anexo.incluir', {
         tabela: 'item_documentos',
         consulta: queryKey(itemId),
@@ -39,7 +48,7 @@ export function useAdicionarDocumentoItem(itemId: string, nomeItem: string) {
         arquivoLocal: arquivo,
         nomeArquivo: arquivo.name,
       }),
-    onSuccess: aposGravar(qc, [queryKey(itemId)]),
+    onSuccess: aposGravar(qc, [['item_documentos']]),
   });
 }
 

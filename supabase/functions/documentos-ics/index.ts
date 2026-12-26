@@ -1,7 +1,7 @@
 // Feed de assinatura de calendário (.ics) dos vencimentos de Documentos >
 // Pessoais (os de uma pessoa, os em comum e os vistos) e, nos links que pedem (`incluir_gatos`), das próximas vacinas e
 // vermífugos dos gatos e, nos que pedem (`incluir_tarefas`), das próximas tarefas de
-// manutenção. Endpoint público (sem JWT do Supabase: quem busca essa URL é o
+// manutenção e, nos que pedem (`incluir_iptu`), das parcelas do IPTU em aberto. Endpoint público (sem JWT do Supabase: quem busca essa URL é o
 // servidor da Apple/Google, não um navegador logado), protegido por um token
 // secreto na query string, conferido contra `documentos_calendario_feeds`.
 // Cada feed pode filtrar por um subconjunto de pessoas (nenhuma linha em
@@ -10,6 +10,7 @@
 // fácil de vazar que uma sessão logada.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { eventosDoIptu, type EventoIptu, type LinhaDocumentoIptu, type LinhaParcelaIptu } from "./iptu.ts";
 import { eventosDasTarefas, type EventoTarefa, type LinhaTarefa } from "./tarefas.ts";
 
 interface LinhaVencimento {
@@ -208,7 +209,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: feed, error: erroFeed } = await supabase
     .from("documentos_calendario_feeds")
-    .select("id, nome, incluir_gatos, incluir_tarefas, criado_por")
+    .select("id, nome, incluir_gatos, incluir_tarefas, incluir_iptu, criado_por")
     .eq("token", token)
     .single();
 
@@ -233,11 +234,12 @@ Deno.serve(async (req: Request) => {
   if (erroEscopo || !escopo) {
     return new Response("Erro ao conferir as permissões do link.", { status: 500 });
   }
-  const { pessoas: pessoasPermitidas, em_comum: emComumPermitidos, gatos: podeVerGatos, tarefas: podeVerTarefas } = escopo as {
+  const { pessoas: pessoasPermitidas, em_comum: emComumPermitidos, gatos: podeVerGatos, tarefas: podeVerTarefas, iptu: podeVerIptu } = escopo as {
     pessoas: string[];
     em_comum: string[];
     gatos: boolean;
     tarefas: boolean;
+    iptu: boolean;
   };
   const pessoasDosDocumentos = pessoasPermitidas.filter((id) => pessoaIds.length === 0 || pessoaIds.includes(id));
 
@@ -313,7 +315,23 @@ Deno.serve(async (req: Request) => {
     eventosTarefas = eventosDasTarefas(tarefas.data as LinhaTarefa[], comodos, participantes, pessoaIds, hoje);
   }
 
-  const ics = gerarIcs(feed.nome, eventosDocumentos, eventosGatos, eventosTarefas);
+  let eventosIptu: EventoIptu[] = [];
+  if (feed.incluir_iptu && podeVerIptu) {
+    const documentosIptu = await supabase.from("documentos").select("id, titulo, aviso_dias").eq("area", "apartamento").eq("modelo", "iptu");
+    if (documentosIptu.error) {
+      return new Response("Erro ao buscar o IPTU.", { status: 500 });
+    }
+    const parcelas = await supabase
+      .from("documentos_parcelas")
+      .select("id, documento_id, numero, vencimento, paga_em")
+      .in("documento_id", documentosIptu.data.map((d) => d.id));
+    if (parcelas.error) {
+      return new Response("Erro ao buscar as parcelas do IPTU.", { status: 500 });
+    }
+    eventosIptu = eventosDoIptu(documentosIptu.data as LinhaDocumentoIptu[], parcelas.data as LinhaParcelaIptu[]);
+  }
+
+  const ics = gerarIcs(feed.nome, [...eventosDocumentos, ...eventosIptu], eventosGatos, eventosTarefas);
 
   return new Response(ics, {
     headers: {

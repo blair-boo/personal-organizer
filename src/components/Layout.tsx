@@ -5,7 +5,7 @@ import { APP_NAME } from '../config';
 import { ROTA_PRINCIPAL } from '../lib/abas';
 import { DialogosProvider } from './Dialogo';
 import { AbasEdicaoProvider, useAbasEdicaoOpcional } from './AbasEdicao';
-import { IndicadorAtrasadas, IndicadorConexao, IndicadorGatosVencidos, IndicadorPendentes } from './Avisos';
+import { IndicadorAtrasadas, IndicadorConexao, IndicadorGatosVencidos, IndicadorIptuVencido, IndicadorPendentes } from './Avisos';
 import { BarraInferior } from './BarraInferior';
 import { CabecalhoMovel } from './CabecalhoMovel';
 import { IconeFuncao } from './IconeUso';
@@ -48,6 +48,7 @@ function LayoutInterno({ children }: { children: ReactNode }) {
           <IndicadorPendentes />
           <IndicadorAtrasadas />
           <IndicadorGatosVencidos />
+          <IndicadorIptuVencido />
           <IndicadorConexao />
           <button type="button" onClick={ciclarTema} className="tema-toggle" title={TEMA_INFO[tema].titulo} aria-label={TEMA_INFO[tema].titulo}>
             <IconeFuncao funcao={tema === 'light' ? 'tema_claro' : tema === 'dark' ? 'tema_escuro' : 'tema_sistema'} />

@@ -92,9 +92,29 @@ export interface Item {
   marca: string | null;
   modelo: string | null;
   data_compra: string | null;
-  garantia_ate: string | null;
   valor: number | null;
   observacoes: string | null;
+}
+
+/** De onde vem a garantia: prazo contado da nota, certificado do fabricante ou garantia estendida comprada. */
+export type OrigemGarantia = 'nota' | 'documento' | 'estendida';
+
+export interface ItemGarantia {
+  id: string;
+  item_id: string;
+  origem: OrigemGarantia;
+  /** O que cobre ("Produto", "Compressor"). */
+  cobre: string | null;
+  prazo_meses: number | null;
+  inicio: string | null;
+  fim: string;
+  /** Seguradora, loja ou fabricante. */
+  empresa: string | null;
+  /** Número da apólice ou do certificado. */
+  numero: string | null;
+  valor_pago: number | null;
+  arquivo_url: string | null;
+  nome_arquivo: string | null;
 }
 
 export interface ItemDocumento {
@@ -278,6 +298,18 @@ export interface DocumentoLocalRenovacao {
   ordem: number;
 }
 
+/** Parcela de um documento de IPTU. */
+export interface DocumentoParcela {
+  id: string;
+  documento_id: string;
+  numero: number;
+  vencimento: string;
+  valor: number | null;
+  linha_digitavel: string | null;
+  /** Data em que foi marcada como paga; null = em aberto. */
+  paga_em: string | null;
+}
+
 export interface DocumentoAnexo {
   id: string;
   documento_id: string;
@@ -441,6 +473,7 @@ export interface CalendarioFeed {
   incluir_gatos: boolean;
   /** Inclui a próxima execução das tarefas de manutenção (menos diárias e semanais). */
   incluir_tarefas: boolean;
+  incluir_iptu: boolean;
   /** Pessoas incluídas nesse link. Vazio = todas as que quem criou o link pode ver (calendario_escopo). */
   pessoas: PessoaDocumentos[];
 }
@@ -498,6 +531,7 @@ export type ChaveAssuntoHoje =
   | 'gatos'
   | 'documentos_pessoais'
   | 'documentos_apartamento'
+  | 'iptu'
   | 'alteracoes_pendentes'
   | 'quem_fez'
   | 'saldo_mes'
