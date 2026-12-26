@@ -4,6 +4,7 @@ import { useAbasConfig } from '../hooks/useAbasConfig';
 import { useCategorias } from '../hooks/useCategorias';
 import { useContas } from '../hooks/useContas';
 import {
+  EM_COMUM,
   useDocumentoAnexos,
   useDocumentoCampos,
   useDocumentoLocaisRenovacao,
@@ -27,7 +28,8 @@ import { useStorageItens } from '../hooks/useStorageItens';
 import { useStorageObs } from '../hooks/useStorageObs';
 import { useTagsItens } from '../hooks/useTagsItens';
 import { useAdiamentosTarefas, useHistoricoPessoas, useHistoricoTarefas } from '../hooks/useTarefasHistorico';
-import { useCasalMembros } from '../hooks/useDocumentos';
+import { useDocumentosAcessos } from '../hooks/useDocumentosAcessos';
+import { useVistos } from '../hooks/useVistos';
 import { useFinancasAcessos } from '../hooks/useFinancasAcessos';
 import { useGatoConsultas } from '../hooks/useGatoConsultas';
 import { useGatoExames } from '../hooks/useGatoExames';
@@ -113,7 +115,8 @@ export function AquecimentoOffline({ onTerminou }: { onTerminou: () => void }) {
   useHistoricoTarefas();
   useHistoricoPessoas();
   useAdiamentosTarefas();
-  useCasalMembros();
+  useVistos();
+  useDocumentosAcessos();
   useTodasTarefaClassificacoes();
   useProximosVencimentosPessoais();
   useDocumentosPendentes();
@@ -164,6 +167,7 @@ export function AquecimentoOffline({ onTerminou }: { onTerminou: () => void }) {
       {pessoas.data?.map((p) => (
         <AquecerDocumentos key={p.id} area="pessoais" pessoaId={p.id} />
       ))}
+      <AquecerDocumentos area="pessoais" pessoaId={EM_COMUM} />
       {gatos.data?.map((g) => (
         <AquecerDocumentos key={g.id} area="gatos" gatoId={g.id} />
       ))}

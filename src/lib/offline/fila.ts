@@ -24,7 +24,8 @@ export type TipoOperacao =
   | 'gato.definirFoto'
   | 'tabela.substituirConjunto'
   | 'documento.criarCompleto'
-  | 'casal.criar'
+  | 'arquivo.excluir'
+  | 'pessoa.criar'
   | 'gato.excluir';
 
 export interface OperacaoPendente {

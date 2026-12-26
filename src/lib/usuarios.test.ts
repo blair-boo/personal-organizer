@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emailValido, erroDeSenha, nomeDoUsuario, ordenarUsuarios, pessoaDoUsuario, pessoasParaVincular, podeEditarUsuario, podeExcluirUsuario } from './usuarios';
 import type { Perfil, PessoaDocumentos } from '../types';
 
-const pessoa = (id: string, nome: string, usuario: string | null, tipo: 'pessoa' | 'casal' = 'pessoa'): PessoaDocumentos => ({ id, nome, tipo, ordem: 0, usuario_id: usuario });
+const pessoa = (id: string, nome: string, usuario: string | null, tipo: 'pessoa' | 'casal' = 'pessoa'): PessoaDocumentos => ({ id, nome, tipo, ordem: 0, usuario_id: usuario, papel: null, nivel_acesso: 'ver', participa_tarefas: false });
 const perfil = (id: string, email: string, confirmado = true): Perfil => ({ usuario_id: id, email, papel: 'membro', confirmado, criado_em: '2026-11-26' });
 
 describe('emailValido', () => {

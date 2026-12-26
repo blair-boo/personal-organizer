@@ -3,8 +3,8 @@ import { ABAS_PADRAO, type AbaPadrao, type GrupoAbas } from './abas';
 /**
  * Permissões por aba (Settings > Usuários). Valem na interface e no banco (policies da migration 0037,
  * função `pode_aba`); Finanças tem regra própria, por dono. Admin vê e edita tudo; para os demais, sem
- * linha é não ver e não editar. Documentos pessoais têm uma regra a mais, que vale até para o admin:
- * cada login vê só os da própria pessoa e dos casais dela.
+ * linha é não ver e não editar. Documentos pessoais têm uma regra a mais, por pessoa e nível de acesso
+ * (src/lib/pessoasVisiveis.ts), que vale até para o admin.
  */
 
 export type CampoPermissao = 'ver' | 'editar';
@@ -23,8 +23,11 @@ export type Permissoes = Record<string, Permissao>;
  */
 export const ABA_SEMPRE_LIBERADA = 'settings:usuarios';
 
-/** Todos veem (cada um confere seus casais), mas só admin edita. Também fica fora da tabela de permissões. */
-export const ABA_SO_VISUALIZAR = 'settings:casais';
+/**
+ * Todos abrem. O que cada um muda ali depende do nível de acesso na família, conferido na própria tela e no
+ * banco (cada login libera os próprios documentos, e quem cria e edita cadastra pessoas). Também fica fora da tabela.
+ */
+export const ABA_FAMILIA = 'settings:familia';
 
 /** Principal que tem subabas, e o grupo delas. */
 const GRUPO_DAS_SUBABAS: Record<string, GrupoAbas> = {
@@ -53,7 +56,7 @@ export interface LinhaPermissao {
 export function linhasDePermissao(): LinhaPermissao[] {
   return ABAS_PADRAO.principal.map((principal) => {
     const grupo = GRUPO_DAS_SUBABAS[principal.chave];
-    return { principal, subabas: grupo ? ABAS_PADRAO[grupo].filter((a) => a.chave !== ABA_SEMPRE_LIBERADA && a.chave !== ABA_SO_VISUALIZAR) : [] };
+    return { principal, subabas: grupo ? ABAS_PADRAO[grupo].filter((a) => a.chave !== ABA_SEMPRE_LIBERADA && a.chave !== ABA_FAMILIA) : [] };
   });
 }
 
@@ -87,7 +90,7 @@ export function alternarPermissao(permissoes: Permissoes, chave: string, campo: 
 
 /** A aba aparece no menu e abre? A principal aparece se ela ou alguma subaba tem "ver" (Settings sempre aparece, por causa de Usuários). */
 export function podeVerAba(permissoes: Permissoes, admin: boolean, chave: string): boolean {
-  if (admin || chave === ABA_SEMPRE_LIBERADA || chave === ABA_SO_VISUALIZAR) return true;
+  if (admin || chave === ABA_SEMPRE_LIBERADA || chave === ABA_FAMILIA) return true;
   if (chave in GRUPO_DAS_SUBABAS) {
     const temAbaLiberada = ABAS_PADRAO[GRUPO_DAS_SUBABAS[chave]].some((a) => a.chave === ABA_SEMPRE_LIBERADA);
     return temAbaLiberada || permissaoDe(permissoes, chave).ver || subabasDe(chave).some((s) => permissaoDe(permissoes, s.chave).ver);
@@ -96,8 +99,7 @@ export function podeVerAba(permissoes: Permissoes, admin: boolean, chave: string
 }
 
 export function podeEditarAba(permissoes: Permissoes, admin: boolean, chave: string): boolean {
-  if (admin || chave === ABA_SEMPRE_LIBERADA) return true;
-  if (chave === ABA_SO_VISUALIZAR) return false;
+  if (admin || chave === ABA_SEMPRE_LIBERADA || chave === ABA_FAMILIA) return true;
   return permissaoDe(permissoes, chave).editar;
 }
 

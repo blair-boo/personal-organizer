@@ -22,9 +22,9 @@ import { useDefinirClassificacoesTarefa, useTodasTarefaClassificacoes } from '..
 import { useMostrarConcluidas } from '../../hooks/useMostrarConcluidas';
 import { idsFeitasNoDia } from '../../lib/painelHoje';
 import { useAdiamentosTarefas, useDefinirAdiamentoTarefa, useHistoricoPessoas, useHistoricoTarefas, useRegistrarExecucaoTarefa } from '../../hooks/useTarefasHistorico';
-import { useCasalMembros, useDocumentosPessoas } from '../../hooks/useDocumentos';
+import { useDocumentosPessoas } from '../../hooks/useDocumentos';
 import { usePessoaLogada } from '../../hooks/usePessoaLogada';
-import { chaveDoResponsavel, membrosPorCasal, opcoesDeResponsavel, pessoasIndividuais, pessoasPadraoDaExecucao, responsavelDaColuna, SEM_RESPONSAVEL, textoDoResponsavel, casais } from '../../lib/responsaveis';
+import { chaveDoResponsavel, opcoesDeResponsavel, participantesDasTarefas, pessoasDasTarefas, pessoasPadraoDaExecucao, responsavelDaColuna, SEM_RESPONSAVEL, textoDoResponsavel } from '../../lib/responsaveis';
 import {
   useAtualizarTarefaManutencao,
   useCriarTarefaManutencao,
@@ -51,7 +51,6 @@ function dadosDaTarefa(t: TarefaManutencao): DadosTarefaManutencao {
     instrucoes: t.instrucoes,
     responsavel_tipo: t.responsavel_tipo,
     responsavel_pessoa_id: t.responsavel_pessoa_id,
-    responsavel_casal_id: t.responsavel_casal_id,
   };
 }
 
@@ -101,11 +100,11 @@ function FormularioTarefa({
         <select
           value={chaveDoResponsavel(dados)}
           onChange={(e) => {
-            const opcao = opcoesDeResponsavel(pessoas).find((o) => o.chave === e.target.value);
-            if (opcao) setDados({ ...dados, responsavel_tipo: opcao.responsavel_tipo, responsavel_pessoa_id: opcao.responsavel_pessoa_id, responsavel_casal_id: opcao.responsavel_casal_id });
+            const opcao = opcoesDeResponsavel(pessoas, inicial).find((o) => o.chave === e.target.value);
+            if (opcao) setDados({ ...dados, responsavel_tipo: opcao.responsavel_tipo, responsavel_pessoa_id: opcao.responsavel_pessoa_id });
           }}
         >
-          {opcoesDeResponsavel(pessoas).map((o) => (
+          {opcoesDeResponsavel(pessoas, inicial).map((o) => (
             <option key={o.chave} value={o.chave}>
               {o.rotulo}
             </option>
@@ -177,7 +176,6 @@ export function ManutencaoPage() {
   const { data: historicoPessoas } = useHistoricoPessoas();
   const { data: adiamentos } = useAdiamentosTarefas();
   const { data: pessoas } = useDocumentosPessoas();
-  const { data: casalMembros } = useCasalMembros();
   const pessoaLogada = usePessoaLogada();
   const { data: tarefaClassificacoes } = useTodasTarefaClassificacoes();
   const criar = useCriarTarefaManutencao();
@@ -207,10 +205,9 @@ export function ManutencaoPage() {
 
   const comodosPorTarefa = useMemo(() => tarefaClassificacoes ?? new Map(), [tarefaClassificacoes]);
   const listaPessoas = useMemo(() => pessoas ?? [], [pessoas]);
-  const individuais = useMemo(() => pessoasIndividuais(listaPessoas), [listaPessoas]);
-  const membrosDosCasais = useMemo(() => membrosPorCasal(casalMembros ?? []), [casalMembros]);
+  const individuais = useMemo(() => pessoasDasTarefas(listaPessoas, tarefas ?? []), [listaPessoas, tarefas]);
+  const participantes = useMemo(() => participantesDasTarefas(listaPessoas), [listaPessoas]);
   const nomePorPessoa = useMemo(() => new Map(listaPessoas.map((p) => [p.id, p.nome])), [listaPessoas]);
-  const primeiroCasalId = casais(listaPessoas)[0]?.id ?? null;
   const periodos = useMemo(() => periodosDasTarefas(tarefas ?? []), [tarefas]);
 
   // O contador de atrasadas do cabeçalho leva pra cá já com o filtro ligado.
@@ -263,11 +260,11 @@ export function ManutencaoPage() {
   const responsaveisParaExportar = useMemo(() => {
     const mapa = new Map<string, string>();
     for (const t of tarefas ?? []) {
-      const texto = textoDoResponsavel(t, membrosDosCasais, nomePorPessoa);
+      const texto = textoDoResponsavel(t, participantes, nomePorPessoa);
       if (texto) mapa.set(t.id, texto);
     }
     return mapa;
-  }, [tarefas, membrosDosCasais, nomePorPessoa]);
+  }, [tarefas, participantes, nomePorPessoa]);
 
   const feitaPorParaExportar = useMemo(() => {
     const mapa = new Map<string, string>();
@@ -289,8 +286,8 @@ export function ManutencaoPage() {
     return mapa;
   }, [entradasPorTarefa]);
   const tarefasFiltradas = useMemo(
-    () => filtrarTarefas(tarefas ?? [], comodosPorTarefa, filtros, hojeDia, membrosDosCasais),
-    [tarefas, comodosPorTarefa, filtros, hojeDia, membrosDosCasais]
+    () => filtrarTarefas(tarefas ?? [], comodosPorTarefa, filtros, hojeDia, participantes),
+    [tarefas, comodosPorTarefa, filtros, hojeDia, participantes]
   );
   // Feitas hoje ficam ocultas, a menos que se peça para mostrar (ou que o filtro de status peça as feitas).
   const [mostrarConcluidas, alternarConcluidas] = useMostrarConcluidas('tarefas');
@@ -399,9 +396,9 @@ export function ManutencaoPage() {
         return;
       }
       if (agrupamento === 'pessoa') {
-        const novo = responsavelDaColuna(destino, primeiroCasalId);
+        const novo = responsavelDaColuna(destino, participantes);
         if (!novo) {
-          mostrarToast('Cadastre um casal em Documentos > Pessoais para usar "Qualquer um" e "Juntos".', 'erro');
+          mostrarToast('Marque pelo menos duas pessoas em Settings > Família como participantes das tarefas para usar "Qualquer um" e "Juntos".', 'erro');
           return;
         }
         await atualizar.mutateAsync({ id: tarefa.id, dados: { ...dadosDaTarefa(tarefa), ...novo } });
@@ -660,9 +657,8 @@ export function ManutencaoPage() {
           comodos={tags ?? []}
           atrasoPorTarefa={atrasoPorTarefa}
           pessoas={individuais}
-          membrosDosCasais={membrosDosCasais}
+          participantes={participantes}
           nomePorPessoa={nomePorPessoa}
-          temCasal={primeiroCasalId !== null}
           comodosPorTarefa={comodosPorTarefa}
           agrupamento={agrupamento}
           adiamentoPorTarefa={infoAdiamentoPorTarefa}
@@ -689,7 +685,7 @@ export function ManutencaoPage() {
                   <TagsChips tags={tarefaClassificacoes?.get(tarefa.id)} /> · {rotuloPeriodo(tarefa.frequencia_dias)}{tarefa.dias_semana.length > 0 ? ` (${resumoDosDias(tarefa.dias_semana)})` : ''} · próxima em {formatarData(proximaExecucao(tarefa))}
                 </span>
                 {feitasHoje.has(tarefa.id) && <span className="tag-chip manutencao-chip-concluida">Feita hoje</span>}
-                {textoDoResponsavel(tarefa, membrosDosCasais, nomePorPessoa) && <span className="tag-chip">{textoDoResponsavel(tarefa, membrosDosCasais, nomePorPessoa)}</span>}
+                {textoDoResponsavel(tarefa, participantes, nomePorPessoa) && <span className="tag-chip">{textoDoResponsavel(tarefa, participantes, nomePorPessoa)}</span>}
                 <SeloAdiamento tarefa={tarefa} adiamento={infoAdiamentoPorTarefa.get(tarefa.id) ?? null} />
                 {atrasoPorTarefa.get(tarefa.id)?.data_prevista && (
                   <span className="manutencao-flag-atraso" title={`Feita com atraso em ${formatarData(atrasoPorTarefa.get(tarefa.id)?.data_execucao ?? '')}`}>
@@ -749,7 +745,7 @@ export function ManutencaoPage() {
           dataPrevistaAtrasada={feitaHoje.dataPrevistaAtrasada}
           hoje={hojeDia}
           pessoas={individuais}
-          padrao={pessoasPadraoDaExecucao(feitaHoje.tarefa, membrosDosCasais, pessoaLogada?.id ?? null)}
+          padrao={pessoasPadraoDaExecucao(feitaHoje.tarefa, participantes, pessoaLogada?.id ?? null)}
           onCancelar={() => setFeitaHoje(null)}
           onConfirmar={({ base, pessoaIds }) => {
             const { tarefa } = feitaHoje;

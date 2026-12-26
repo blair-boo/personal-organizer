@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { IconeUso } from '../../components/IconeUso';
 import { useBackupStatus } from '../../hooks/useBackupStatus';
 import { useDocumentosPendentes, useDocumentosPessoas } from '../../hooks/useDocumentos';
+import { useVistos } from '../../hooks/useVistos';
 import { useItens } from '../../hooks/useItens';
 import { useNomesUsuarios } from '../../hooks/useNomesUsuarios';
 import { useProjetos } from '../../hooks/useProjetos';
@@ -65,7 +66,8 @@ function CartaoGatos() {
 function CartaoDocumentosPessoais() {
   const { data: documentos } = useDocumentosPendentes();
   const { data: pessoas } = useDocumentosPessoas();
-  const total = pendenciasPessoais(documentos ?? [], pessoas ?? [], hojeIso()).reduce((n, g) => n + g.itens.length, 0);
+  const { data: vistos } = useVistos();
+  const total = pendenciasPessoais(documentos ?? [], pessoas ?? [], vistos ?? [], hojeIso()).reduce((n, g) => n + g.itens.length, 0);
   const a = assuntoHoje('documentos_pessoais');
   return <CartaoResumo valor={total} texto={plural(total, 'documento pessoal pendente', 'documentos pessoais pendentes')} para="/documentos/pessoais" aba={a.aba} rotuloAba={a.rotulo} alerta={false} />;
 }

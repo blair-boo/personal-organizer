@@ -72,6 +72,11 @@ export function caminhoAnexoDocumento(subpasta: string, documentoId: string, nom
   return `${subpasta}/${documentoId}/${slug}-${Date.now()}.${ext}`;
 }
 
+/** Caminho do arquivo de um visto (bucket confidencial): documentos-vistos/{pessoaId}/{vistoId}-{timestamp}.{ext}. A permissão no banco sai do {pessoaId}. */
+export function caminhoAnexoVisto(pessoaId: string, vistoId: string, arquivo: File): string {
+  return `documentos-vistos/${pessoaId}/${vistoId}-${Date.now()}.${extensaoDe(arquivo.name)}`;
+}
+
 /** Caminho do arquivo de um exame de gato (bucket confidencial), seguindo a convenção gatos/{gatoId}/exames/{slug}-{timestamp}.{ext}. */
 export function caminhoExameGato(gatoId: string, nomeExame: string, arquivo: File): string {
   const slug = slugify(nomeExame) || 'exame';

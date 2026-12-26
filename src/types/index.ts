@@ -135,10 +135,9 @@ export interface TarefaManutencao {
   /** Dias da semana (0 = segunda ... 6 = domingo), só para tarefas semanais. */
   dias_semana: number[];
   instrucoes: string | null;
-  /** Quem faz a tarefa: ninguém ainda, uma pessoa, ou o casal (qualquer um dos dois / os dois juntos). */
+  /** Quem faz a tarefa: ninguém ainda, uma pessoa, ou quem participa das tarefas (qualquer um / juntos). */
   responsavel_tipo: ResponsavelTipo;
   responsavel_pessoa_id: string | null;
-  responsavel_casal_id: string | null;
   ativo: boolean;
 }
 
@@ -173,9 +172,16 @@ export interface AdiamentoTarefa {
   criado_em: string;
 }
 
+/** 'casal' é o cadastro antigo: não existe mais nenhum depois da migration 0041. */
 export type TipoPessoaDocumentos = 'pessoa' | 'casal';
 
-/** Cadastro de Documentos > Pessoais: uma pessoa ou um casal (junção de duas pessoas). */
+/** Papel na família: só um rótulo, não muda o acesso. */
+export type PapelFamilia = 'parceiro' | 'filho' | 'pai_mae' | 'irmao' | 'outro';
+
+/** O que um login pode fazer: só ver, criar e editar sem excluir, ou editar tudo. */
+export type NivelAcessoDocumentos = 'ver' | 'criar' | 'editar';
+
+/** Uma pessoa da família (Settings > Família e Documentos > Pessoais), com ou sem login. */
 export interface PessoaDocumentos {
   id: string;
   nome: string;
@@ -183,11 +189,41 @@ export interface PessoaDocumentos {
   tipo: TipoPessoaDocumentos;
   /** Login ligado a esta pessoa (para marcar quem está usando o app). */
   usuario_id: string | null;
+  papel: PapelFamilia | null;
+  /** O que o login desta pessoa pode fazer nos documentos de quem não tem login e nos em comum. */
+  nivel_acesso: NivelAcessoDocumentos;
+  /** Entra em "Qualquer um" e "Juntos" nas tarefas. */
+  participa_tarefas: boolean;
 }
 
-export interface CasalMembro {
-  casal_id: string;
+/** O dono libera os próprios documentos a outro login. */
+export interface DocumentosAcesso {
+  dono_id: string;
+  convidado_id: string;
+  nivel: NivelAcessoDocumentos;
+}
+
+export type EntradasVisto = 'unica' | 'duas' | 'multiplas';
+
+/** Visto de uma pessoa, mostrado dentro do passaporte dela. */
+export interface Visto {
+  id: string;
   pessoa_id: string;
+  pais: string;
+  tipo: string | null;
+  numero: string | null;
+  numero_controle: string | null;
+  posto_emissor: string | null;
+  entradas: EntradasVisto | null;
+  /** Número do passaporte em que o visto foi emitido (o visto continua valendo quando o passaporte troca). */
+  passaporte_numero: string | null;
+  emissao: string | null;
+  validade: string | null;
+  aviso_vencimento: boolean;
+  aviso_dias: number | null;
+  anotacoes: string | null;
+  arquivo_url: string | null;
+  nome_arquivo: string | null;
 }
 
 export type ResponsavelTipo = 'nenhum' | 'pessoa' | 'qualquer' | 'juntos';
@@ -202,7 +238,11 @@ export interface Documento {
   id: string;
   area: AreaDocumento;
   pessoa_id: string | null;
+  /** Documento em comum: as duas ou mais pessoas de quem ele é (e aí pessoa_id é null). */
+  participantes: string[] | null;
   gato_id: string | null;
+  /** Documento padrão de que este nasceu (chave de src/lib/documentosPadrao.ts); null = criado livre. */
+  modelo: string | null;
   titulo: string;
   ordem: number;
   numero: string | null;

@@ -15,15 +15,15 @@ export interface TarefasDeUmaPessoa {
 }
 
 /**
- * Tarefas atrasadas e de hoje, por pessoa. A tarefa do casal aparece para cada
- * um dos dois; a sem responsável vai para o grupo "Sem responsável" (só aparece
+ * Tarefas atrasadas e de hoje, por pessoa. A dividida (qualquer um ou juntos) aparece
+ * para cada participante; a sem responsável vai para o grupo "Sem responsável" (só aparece
  * se tiver alguma). Pessoas sem nada pendente também aparecem, com listas vazias.
  * As feitas hoje (`feitasHoje`, ids) vão para `concluidas`, nunca para as pendentes.
  */
 export function tarefasPorPessoa(
   tarefas: TarefaManutencao[],
   pessoas: PessoaDocumentos[],
-  membros: Map<string, string[]>,
+  participantes: string[],
   hoje: string,
   feitasHoje: ReadonlySet<string> = new Set()
 ): TarefasDeUmaPessoa[] {
@@ -37,8 +37,8 @@ export function tarefasPorPessoa(
       concluidas: lista.filter((t) => feitasHoje.has(t.id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
     };
   };
-  const grupos: TarefasDeUmaPessoa[] = pessoas.map((p) => ({ chave: p.id, nome: p.nome, ...dividir(ativas.filter((t) => tarefaDaPessoa(t, p.id, membros))) }));
-  const sem = dividir(ativas.filter((t) => semResponsavel(t, membros)));
+  const grupos: TarefasDeUmaPessoa[] = pessoas.map((p) => ({ chave: p.id, nome: p.nome, ...dividir(ativas.filter((t) => tarefaDaPessoa(t, p.id, participantes))) }));
+  const sem = dividir(ativas.filter((t) => semResponsavel(t, participantes)));
   if (sem.atrasadas.length > 0 || sem.paraHoje.length > 0 || sem.concluidas.length > 0) grupos.push({ chave: 'sem', nome: 'Sem responsável', ...sem });
   return grupos;
 }

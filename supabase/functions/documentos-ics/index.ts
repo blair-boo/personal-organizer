@@ -1,7 +1,7 @@
 // Feed de assinatura de calendário (.ics) dos vencimentos de Documentos >
-// Pessoais e, nos links que pedem (`incluir_gatos`), das próximas vacinas e
+// Pessoais (os de uma pessoa, os em comum e os vistos) e, nos links que pedem (`incluir_gatos`), das próximas vacinas e
 // vermífugos dos gatos e, nos que pedem (`incluir_tarefas`), das próximas tarefas de
-// manutenção. Endpoint público (sem JWT do Supabase — quem busca essa URL é o
+// manutenção. Endpoint público (sem JWT do Supabase: quem busca essa URL é o
 // servidor da Apple/Google, não um navegador logado), protegido por um token
 // secreto na query string, conferido contra `documentos_calendario_feeds`.
 // Cada feed pode filtrar por um subconjunto de pessoas (nenhuma linha em
@@ -18,7 +18,29 @@ interface LinhaVencimento {
   vencimento_calculada: string;
   aviso_dias: number | null;
   pessoa_id: string | null;
-  pessoa: { nome: string } | null;
+  participantes: string[] | null;
+}
+
+interface LinhaVisto {
+  id: string;
+  pessoa_id: string;
+  pais: string;
+  tipo: string | null;
+  validade: string;
+  aviso_dias: number | null;
+}
+
+interface LinhaPessoa {
+  id: string;
+  nome: string;
+  participa_tarefas: boolean;
+}
+
+interface EventoDocumento {
+  id: string;
+  resumo: string;
+  data: string;
+  avisoDias: number;
 }
 
 interface LinhaGato {
@@ -82,6 +104,25 @@ function eventosDosGatos(gatos: LinhaGato[], vacinas: LinhaVacina[], vermifugos:
   return eventos;
 }
 
+function juntarNomes(nomes: string[]): string {
+  return nomes.length < 2 ? nomes.join("") : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
+}
+
+/** "Passaporte de Ana", "Certidão de Casamento de Ana e Bia" e "Visto Canadá (Visitante) de Ana". */
+function eventosDosDocumentos(documentos: LinhaVencimento[], vistos: LinhaVisto[], pessoas: LinhaPessoa[]): EventoDocumento[] {
+  const eventos: EventoDocumento[] = [];
+  const nomes = (ids: string[]) => juntarNomes(pessoas.filter((p) => ids.includes(p.id)).map((p) => p.nome));
+  for (const d of documentos) {
+    const quem = nomes(d.participantes ?? (d.pessoa_id ? [d.pessoa_id] : []));
+    if (quem) eventos.push({ id: d.id, resumo: `${d.titulo} de ${quem}`, data: d.vencimento_calculada, avisoDias: d.aviso_dias ?? 0 });
+  }
+  for (const v of vistos) {
+    const quem = nomes([v.pessoa_id]);
+    if (quem) eventos.push({ id: `visto-${v.id}`, resumo: `Visto ${v.pais}${v.tipo ? ` (${v.tipo})` : ""} de ${quem}`, data: v.validade, avisoDias: v.aviso_dias ?? 0 });
+  }
+  return eventos;
+}
+
 function escaparTexto(texto: string): string {
   return texto.replace(/\\/g, "\\\\").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\n/g, "\\n");
 }
@@ -94,28 +135,25 @@ function formatarCarimboIcs(data: Date): string {
   return data.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 }
 
-function gerarIcs(nomeFeed: string, linhas: LinhaVencimento[], eventosGatos: EventoGato[], eventosTarefas: EventoTarefa[]): string {
+function gerarIcs(nomeFeed: string, eventosDocumentos: EventoDocumento[], eventosGatos: EventoGato[], eventosTarefas: EventoTarefa[]): string {
   const agora = formatarCarimboIcs(new Date());
-  const eventos = linhas
-    .filter((linha) => linha.pessoa)
-    .map((linha) => {
-      const dias = linha.aviso_dias ?? 0;
-      const gatilho = dias > 0 ? `-P${dias}D` : "PT0S";
-      const resumo = escaparTexto(`${linha.titulo} de ${linha.pessoa!.nome}`);
-      return [
-        "BEGIN:VEVENT",
-        `UID:${linha.id}@personal-organizer`,
-        `DTSTAMP:${agora}`,
-        `DTSTART;VALUE=DATE:${formatarDataIcs(linha.vencimento_calculada)}`,
-        `SUMMARY:${resumo}`,
-        "BEGIN:VALARM",
-        `TRIGGER:${gatilho}`,
-        "ACTION:DISPLAY",
-        `DESCRIPTION:${resumo}`,
-        "END:VALARM",
-        "END:VEVENT",
-      ].join("\r\n");
-    });
+  const eventos = eventosDocumentos.map((evento) => {
+    const gatilho = evento.avisoDias > 0 ? `-P${evento.avisoDias}D` : "PT0S";
+    const resumo = escaparTexto(evento.resumo);
+    return [
+      "BEGIN:VEVENT",
+      `UID:${evento.id}@personal-organizer`,
+      `DTSTAMP:${agora}`,
+      `DTSTART;VALUE=DATE:${formatarDataIcs(evento.data)}`,
+      `SUMMARY:${resumo}`,
+      "BEGIN:VALARM",
+      `TRIGGER:${gatilho}`,
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${resumo}`,
+      "END:VALARM",
+      "END:VEVENT",
+    ].join("\r\n");
+  });
   const eventosDeGatos = eventosGatos.map((evento) => {
     const resumo = escaparTexto(evento.resumo);
     return [
@@ -148,7 +186,7 @@ function gerarIcs(nomeFeed: string, linhas: LinhaVencimento[], eventosGatos: Eve
     "VERSION:2.0",
     "PRODID:-//Personal Organizer//Documentos Pessoais//PT",
     "CALSCALE:GREGORIAN",
-    `X-WR-CALNAME:Documentos vencendo — ${escaparTexto(nomeFeed)}`,
+    `X-WR-CALNAME:Documentos vencendo: ${escaparTexto(nomeFeed)}`,
     ...eventos,
     ...eventosDeGatos,
     ...eventosDeTarefas,
@@ -190,32 +228,54 @@ Deno.serve(async (req: Request) => {
   const pessoaIds = (pessoasFeed ?? []).map((p) => p.pessoa_id);
 
   // A chave de serviço passa por cima da RLS: o link só mostra o que o dono dele pode ver no app
-  // (documentos pessoais da própria pessoa e dos casais dela, e as abas liberadas). Ver calendario_escopo.
+  // (os documentos dele, os da família, os que liberaram para ele, e as abas liberadas). Ver calendario_escopo.
   const { data: escopo, error: erroEscopo } = await supabase.rpc("calendario_escopo", { p_usuario: feed.criado_por });
   if (erroEscopo || !escopo) {
     return new Response("Erro ao conferir as permissões do link.", { status: 500 });
   }
-  const { pessoas: pessoasPermitidas, gatos: podeVerGatos, tarefas: podeVerTarefas } = escopo as {
+  const { pessoas: pessoasPermitidas, em_comum: emComumPermitidos, gatos: podeVerGatos, tarefas: podeVerTarefas } = escopo as {
     pessoas: string[];
+    em_comum: string[];
     gatos: boolean;
     tarefas: boolean;
   };
   const pessoasDosDocumentos = pessoasPermitidas.filter((id) => pessoaIds.length === 0 || pessoaIds.includes(id));
 
-  let data: LinhaVencimento[] = [];
-  if (pessoasDosDocumentos.length > 0) {
-    const resposta = await supabase
+  const { data: pessoas, error: erroPessoas } = await supabase
+    .from("documentos_pessoas")
+    .select("id, nome, participa_tarefas")
+    .eq("tipo", "pessoa")
+    .order("ordem")
+    .order("nome");
+  if (erroPessoas) {
+    return new Response("Erro ao buscar as pessoas.", { status: 500 });
+  }
+
+  const documentosAVencer = () =>
+    supabase
       .from("documentos")
-      .select("id, titulo, vencimento_calculada, aviso_dias, pessoa_id, pessoa:documentos_pessoas(nome)")
+      .select("id, titulo, vencimento_calculada, aviso_dias, pessoa_id, participantes")
       .eq("area", "pessoais")
       .eq("aviso_vencimento", true)
-      .not("vencimento_calculada", "is", null)
-      .in("pessoa_id", pessoasDosDocumentos);
-    if (resposta.error) {
-      return new Response("Erro ao buscar vencimentos.", { status: 500 });
-    }
-    data = (resposta.data ?? []) as unknown as LinhaVencimento[];
+      .not("vencimento_calculada", "is", null);
+  const [dePessoas, emComum, vistos] = await Promise.all([
+    documentosAVencer().in("pessoa_id", pessoasDosDocumentos),
+    documentosAVencer().in("id", emComumPermitidos),
+    supabase
+      .from("documentos_vistos")
+      .select("id, pessoa_id, pais, tipo, validade, aviso_dias")
+      .eq("aviso_vencimento", true)
+      .not("validade", "is", null)
+      .in("pessoa_id", pessoasDosDocumentos),
+  ]);
+  if (dePessoas.error || emComum.error || vistos.error) {
+    return new Response("Erro ao buscar vencimentos.", { status: 500 });
   }
+  // O em comum entra se alguma das pessoas do link participa dele.
+  const emComumDoLink = (emComum.data as LinhaVencimento[]).filter(
+    (d) => pessoaIds.length === 0 || (d.participantes ?? []).some((id) => pessoaIds.includes(id))
+  );
+  const eventosDocumentos = eventosDosDocumentos([...(dePessoas.data as LinhaVencimento[]), ...emComumDoLink], vistos.data as LinhaVisto[], pessoas as LinhaPessoa[]);
 
   let eventosGatos: EventoGato[] = [];
   if (feed.incluir_gatos && podeVerGatos) {
@@ -232,15 +292,14 @@ Deno.serve(async (req: Request) => {
 
   let eventosTarefas: EventoTarefa[] = [];
   if (feed.incluir_tarefas && podeVerTarefas) {
-    const [tarefas, classificacoes, membrosCasal] = await Promise.all([
+    const [tarefas, classificacoes] = await Promise.all([
       supabase
         .from("tarefas_manutencao")
-        .select("id, nome, frequencia_dias, ultima_execucao, proxima_a_partir_de, adiada_ate, responsavel_tipo, responsavel_pessoa_id, responsavel_casal_id, ativo")
+        .select("id, nome, frequencia_dias, ultima_execucao, proxima_a_partir_de, adiada_ate, responsavel_tipo, responsavel_pessoa_id, ativo")
         .eq("ativo", true),
       supabase.from("tarefa_classificacoes").select("tarefa_id, tags_itens(nome)"),
-      supabase.from("documentos_casal_membros").select("casal_id, pessoa_id"),
     ]);
-    if (tarefas.error || classificacoes.error || membrosCasal.error) {
+    if (tarefas.error || classificacoes.error) {
       return new Response("Erro ao buscar as tarefas.", { status: 500 });
     }
     const comodos = new Map<string, string[]>();
@@ -248,16 +307,13 @@ Deno.serve(async (req: Request) => {
       if (!linha.tags_itens) continue;
       comodos.set(linha.tarefa_id, [...(comodos.get(linha.tarefa_id) ?? []), linha.tags_itens.nome]);
     }
-    const membros = new Map<string, string[]>();
-    for (const m of membrosCasal.data as { casal_id: string; pessoa_id: string }[]) {
-      membros.set(m.casal_id, [...(membros.get(m.casal_id) ?? []), m.pessoa_id]);
-    }
+    const participantes = (pessoas as LinhaPessoa[]).filter((p) => p.participa_tarefas).map((p) => p.id);
     // "Hoje" no fuso de Brasília, que é o de quem usa o app.
     const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-    eventosTarefas = eventosDasTarefas(tarefas.data as LinhaTarefa[], comodos, membros, pessoaIds, hoje);
+    eventosTarefas = eventosDasTarefas(tarefas.data as LinhaTarefa[], comodos, participantes, pessoaIds, hoje);
   }
 
-  const ics = gerarIcs(feed.nome, data, eventosGatos, eventosTarefas);
+  const ics = gerarIcs(feed.nome, eventosDocumentos, eventosGatos, eventosTarefas);
 
   return new Response(ics, {
     headers: {

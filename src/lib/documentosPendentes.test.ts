@@ -1,22 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { estaVencido, motivoPendencia, pendenciasApartamento, pendenciasPessoais, semPreenchimento, type DocumentoParaPendencia } from './documentosPendentes';
-import type { PessoaDocumentos } from '../types';
+import type { PessoaDocumentos, Visto } from '../types';
 
 const HOJE = '2026-11-26';
 
-const vazio = { numero: null, numero_espelho: null, emissao: null, vencimento_tipo: null, vencimento_data: null, vencimento_calculada: null };
+const vazio = { numero: null, numero_espelho: null, emissao: null, vencimento_tipo: null, vencimento_data: null, vencimento_calculada: null, qtdCamposPreenchidos: 0 };
 
 function doc(id: string, pessoa: string | null, extra: Partial<DocumentoParaPendencia> = {}): DocumentoParaPendencia {
-  return { id, area: 'pessoais', pessoa_id: pessoa, titulo: id, ordem: 0, qtdCamposVazios: 0, ...vazio, ...extra };
+  return { id, area: 'pessoais', pessoa_id: pessoa, participantes: null, titulo: id, ordem: 0, qtdCamposVazios: 0, ...vazio, ...extra };
 }
 
-const pessoa = (id: string, nome: string, tipo: 'pessoa' | 'casal' = 'pessoa'): PessoaDocumentos => ({ id, nome, tipo, ordem: 0, usuario_id: null }) as PessoaDocumentos;
+const pessoa = (id: string, nome: string): PessoaDocumentos => ({ id, nome, tipo: 'pessoa', ordem: 0, usuario_id: null, papel: null, nivel_acesso: 'ver', participa_tarefas: false });
+const visto = (id: string, pessoa_id: string, validade: string | null) => ({ id, pessoa_id, pais: 'Canadá', tipo: null, validade }) as Visto;
 
 describe('semPreenchimento', () => {
-  it('é verdade só quando número, espelho, emissão e tipo de vencimento estão vazios', () => {
+  it('é verdade só quando número, espelho, emissão, tipo de vencimento e campos estão vazios', () => {
     expect(semPreenchimento(vazio)).toBe(true);
     expect(semPreenchimento({ ...vazio, numero: '123' })).toBe(false);
     expect(semPreenchimento({ ...vazio, vencimento_tipo: 'indeterminado' })).toBe(false);
+    expect(semPreenchimento({ ...vazio, qtdCamposPreenchidos: 1 })).toBe(false);
   });
 });
 
@@ -54,27 +56,29 @@ describe('motivoPendencia', () => {
 });
 
 describe('pendenciasPessoais', () => {
-  const pessoas = [pessoa('m', 'Mariana'), pessoa('e', 'Eduardo'), pessoa('c', 'Casal', 'casal')];
+  const pessoas = [pessoa('m', 'Mariana'), pessoa('e', 'Eduardo')];
   const documentos = [
     doc('rg-m', 'm'),
     doc('cpf-m', 'm', { numero: '1', vencimento_tipo: 'indeterminado' }),
     doc('cnh-e', 'e', { numero: '2', vencimento_tipo: 'data', vencimento_data: '2026-01-01', vencimento_calculada: '2026-01-01' }),
-    doc('certidao', 'c'),
+    doc('certidao', null, { participantes: ['m', 'e'] }),
     doc('de-apartamento', null, { area: 'apartamento' }),
   ];
 
-  it('agrupa por pessoa e pelo casal, só com os pendentes', () => {
-    const grupos = pendenciasPessoais(documentos, pessoas, HOJE);
+  it('agrupa por pessoa, com os vistos vencidos, e os em comum no fim, só com os pendentes', () => {
+    const grupos = pendenciasPessoais(documentos, pessoas, [visto('v1', 'e', '2026-05-02'), visto('v2', 'e', '2030-01-01')], HOJE);
     expect(grupos.map((g) => [g.nome, g.itens.map((i) => [i.id, i.motivo])])).toEqual([
       ['Mariana', [['rg-m', 'sem_preenchimento']]],
-      ['Eduardo', [['cnh-e', 'vencido']]],
-      ['Casal', [['certidao', 'sem_preenchimento']]],
+      ['Eduardo', [['cnh-e', 'vencido'], ['v1', 'vencido']]],
+      ['Em comum', [['certidao', 'sem_preenchimento']]],
     ]);
+    expect(grupos[2].itens[0].titulo).toBe('certidao (Mariana e Eduardo)');
+    expect(grupos[1].itens[1]).toMatchObject({ titulo: 'Visto Canadá', abrir: 'passaporte' });
   });
 
   it('pessoa sem pendência continua no resultado, com lista vazia', () => {
-    const grupos = pendenciasPessoais([doc('ok', 'm', { numero: '1', vencimento_tipo: 'indeterminado' })], [pessoa('m', 'Mariana')], HOJE);
-    expect(grupos).toEqual([{ pessoaId: 'm', nome: 'Mariana', itens: [] }]);
+    const grupos = pendenciasPessoais([doc('ok', 'm', { numero: '1', vencimento_tipo: 'indeterminado' })], [pessoa('m', 'Mariana')], [], HOJE);
+    expect(grupos).toEqual([{ aba: 'm', nome: 'Mariana', itens: [] }]);
   });
 });
 

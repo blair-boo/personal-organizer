@@ -12,7 +12,7 @@ export interface FiltrosManutencao {
   comodoIds: string[];
   /** Frequências ligadas, em dias: a tarefa precisa ter uma delas. */
   periodos: number[];
-  /** Responsáveis ligados (id de pessoa, ou 'nenhum' para sem responsável): vale qualquer um. A tarefa do casal é de cada um dos dois. */
+  /** Responsáveis ligados (id de pessoa, ou 'nenhum' para sem responsável): vale qualquer um. A tarefa dividida é de cada participante. */
   responsaveis: string[];
   /** Dias da semana ligados: a tarefa precisa ter algum deles. */
   dias: number[];
@@ -134,7 +134,7 @@ export function filtrarTarefas(
   comodosPorTarefa: Map<string, Pick<TagItem, 'id'>[]>,
   filtros: FiltrosManutencao,
   hoje: string,
-  membrosDosCasais: Map<string, string[]> = new Map()
+  participantes: string[] = []
 ): TarefaManutencao[] {
   const q = normalizar(filtros.busca);
   return tarefas.filter((tarefa) => {
@@ -145,7 +145,7 @@ export function filtrarTarefas(
     }
     if (filtros.periodos.length > 0 && !filtros.periodos.includes(tarefa.frequencia_dias)) return false;
     if (filtros.responsaveis.length > 0) {
-      const bate = filtros.responsaveis.some((r) => (r === 'nenhum' ? semResponsavel(tarefa, membrosDosCasais) : tarefaDaPessoa(tarefa, r, membrosDosCasais)));
+      const bate = filtros.responsaveis.some((r) => (r === 'nenhum' ? semResponsavel(tarefa, participantes) : tarefaDaPessoa(tarefa, r, participantes)));
       if (!bate) return false;
     }
     if (filtros.dias.length > 0 && !filtros.dias.some((d) => tarefa.dias_semana.includes(d))) return false;

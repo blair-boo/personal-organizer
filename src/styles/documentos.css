@@ -1,7 +1,7 @@
 /* Aba Documentos: lista com busca/vassoura (igual Categorias), item expansível
-   mostrando campos com botão de copiar e os anexos, e formulário de criação
+   mostrando os campos (tocar copia) e os anexos, e formulário de criação
    (Padrão A/B/C da skill padrao-ps). Documentos Pessoais usa o mesmo esqueleto
-   de lista, mas com um formulário de campos fixos em vez de campos livres. */
+   de lista, mas com os campos do documento padrão além dos livres. */
 
 .documentos-abas-pessoa {
   gap: 16px;
@@ -177,27 +177,147 @@
   gap: 4px;
 }
 
-.documentos-campo-exibicao-linha {
+/* Campo só para ler: tocar copia o conteúdo e destaca o campo. */
+.campo-copiavel {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+  cursor: copy;
+}
+
+.campo-copiavel:disabled {
+  cursor: default;
+}
+
+.campo-copiavel-copiado {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.campo-copiavel-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.campo-copiavel-rotulo {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.campo-copiavel-valor {
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.campo-copiavel-aviso {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.documentos-acoes-documento {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-titulo-detalhe {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+/* Escolhas em pílulas (papel na família, em comum com) */
+.pilulas-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pilulas-rotulo {
   font-size: 13px;
 }
 
-/* No modo de edição, o dado expandido é um botão: tocar abre o documento para editar. */
-.documentos-campo-editavel {
-  flex: 1;
-  min-width: 0;
-  padding: 2px 0;
+.pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pilula {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.pilula-ativa {
+  border-color: var(--primario);
+  background: var(--primario);
+  color: var(--primario-texto);
+}
+
+.documentos-padrao-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Vistos dentro do passaporte */
+.vistos-lista {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vistos-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+}
+
+.vistos-resumo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
   background: none;
-  border: 0;
-  border-bottom: 1px dashed var(--accent-border);
-  border-radius: 0;
-  color: inherit;
-  font-size: inherit;
+  color: var(--text);
+  font-weight: 400;
   text-align: left;
-  cursor: pointer;
+}
+
+.vistos-vencido {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.vistos-detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 12px 12px;
 }
 
 .documentos-anexo-acoes {
@@ -218,7 +338,7 @@
 
 .documentos-campo-linha {
   display: grid;
-  grid-template-columns: 1fr 1fr auto auto;
+  grid-template-columns: 1fr 1fr auto;
   gap: 6px;
   align-items: center;
 }
@@ -385,33 +505,7 @@
   padding: 8px;
 }
 
-/* Botão + único (pessoa ou casal) */
-.documentos-mais {
-  position: relative;
-  display: inline-block;
-}
-
-.documentos-mais-menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 120px;
-  margin-top: 4px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-raised);
-}
-
-.documentos-mais-menu button {
-  text-align: left;
-}
-
-/* Ícone da pessoa/casal */
+/* Ícone da pessoa */
 .documentos-aba-pessoa {
   display: inline-flex;
   align-items: center;

@@ -21,7 +21,6 @@ const CONSULTAS_OFFLINE = new Set([
   'tarefas_manutencao_historico',
   'tarefas_historico_pessoas',
   'tarefas_adiamentos',
-  'documentos_casal_membros',
   'gatos',
   'gato_vacinas',
   'gato_vermifugos',
@@ -36,6 +35,9 @@ const CONSULTAS_OFFLINE = new Set([
   'storage_caixa_anexos',
   'documentos',
   'documentos_pessoas',
+  'documentos_vistos',
+  // O que outros logins liberaram para mim e eu para eles (o id vai na chave).
+  'documentos_acessos',
   'meu_perfil',
   'permissoes_abas',
   'documentos_proximos_vencimentos',
@@ -68,7 +70,7 @@ const CONSULTAS_OFFLINE = new Set([
  */
 export const VALIDADE_OFFLINE_MS = 24 * 24 * 60 * 60 * 1000;
 /** Mudou o formato de alguma consulta guardada? Aumente: o que estava guardado é descartado. */
-export const VERSAO_DO_CACHE = 'v7';
+export const VERSAO_DO_CACHE = 'v8';
 
 const CHAVE_IDB = 'po-react-query-offline';
 

@@ -299,12 +299,33 @@
   flex-shrink: 0;
 }
 
-/* Settings > Casais */
-.casais-membros {
+/* Settings > Família: nível de acesso de cada login */
+.familia-niveis,
+.familia-quem-ve {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-edicao .familia-nivel {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.modal-edicao .familia-nivel-ativo {
+  border-color: var(--accent);
+}
+
+.familia-nivel > span {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 13px;
 }
 
 /* Settings > App: escolha do esquema de cores (amostra clara e escura de cada um). */

@@ -20,7 +20,7 @@ export function useCalendarioFeeds() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('documentos_calendario_feeds')
-        .select('id, nome, token, criado_em, incluir_gatos, incluir_tarefas, documentos_calendario_feed_pessoas(pessoa:documentos_pessoas(id,nome,ordem,tipo,usuario_id))')
+        .select('id, nome, token, criado_em, incluir_gatos, incluir_tarefas, documentos_calendario_feed_pessoas(pessoa:documentos_pessoas(*))')
         .order('criado_em');
       if (error) throw error;
       return (data as unknown as LinhaFeed[]).map(

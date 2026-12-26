@@ -5,6 +5,7 @@ import { useBackupStatus } from '../../hooks/useBackupStatus';
 import { useMostrarConcluidas } from '../../hooks/useMostrarConcluidas';
 import { useCategorias } from '../../hooks/useCategorias';
 import { useDocumentosPendentes, useDocumentosPessoas } from '../../hooks/useDocumentos';
+import { useVistos } from '../../hooks/useVistos';
 import { useItens } from '../../hooks/useItens';
 import { useNomesUsuarios } from '../../hooks/useNomesUsuarios';
 import { useProjetos } from '../../hooks/useProjetos';
@@ -143,7 +144,8 @@ function SecaoTarefas({ onFeita }: { onFeita?: (t: TarefaManutencao) => void }) 
 function SecaoDocumentosPessoais() {
   const { data: documentos, isLoading, isError } = useDocumentosPendentes();
   const { data: pessoas } = useDocumentosPessoas();
-  const grupos = useMemo(() => pendenciasPessoais(documentos ?? [], pessoas ?? [], hojeIso()), [documentos, pessoas]);
+  const { data: vistos } = useVistos();
+  const grupos = useMemo(() => pendenciasPessoais(documentos ?? [], pessoas ?? [], vistos ?? [], hojeIso()), [documentos, pessoas, vistos]);
   return (
     <Secao titulo="Documentos pessoais pendentes" abrir={{ para: '/documentos/pessoais', texto: 'Abrir Documentos pessoais' }}>
       {isLoading ? (
@@ -156,11 +158,11 @@ function SecaoDocumentosPessoais() {
         grupos
           .filter((g) => g.itens.length > 0)
           .map((g) => (
-            <div key={g.pessoaId} className="hoje-grupo">
+            <div key={g.aba} className="hoje-grupo">
               <h4>{g.nome}</h4>
               <ul className="hoje-lista hoje-lista-pendencias">
                 {g.itens.map((item) => (
-                  <LinhaPendente key={item.id} item={item} para={`/documentos/pessoais?pessoa=${g.pessoaId}&doc=${item.id}`} />
+                  <LinhaPendente key={item.id} item={item} para={`/documentos/pessoais?pessoa=${g.aba}&doc=${item.abrir}`} />
                 ))}
               </ul>
             </div>

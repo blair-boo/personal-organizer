@@ -1,9 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { aplicarAtualizarExecucao, aplicarAtualizarLinha, aplicarCriarCasal, aplicarDefinirAdiamento, aplicarDefinirClassificacoes, aplicarDefinirPessoasExecucao, aplicarEdicaoStorage, aplicarExcluirExecucao, aplicarExcluirLinhas, aplicarInserirExecucao, aplicarInserirLinha, aplicarSubstituirConjunto, aplicarSalvarCaixa, type EstadoManutencao, type EstadoStorage } from './aplicarLocal';
+import { aplicarAtualizarExecucao, aplicarAtualizarLinha, aplicarDefinirAdiamento, aplicarDefinirClassificacoes, aplicarDefinirPessoasExecucao, aplicarEdicaoStorage, aplicarExcluirExecucao, aplicarExcluirLinhas, aplicarInserirExecucao, aplicarInserirLinha, aplicarSubstituirConjunto, aplicarSalvarCaixa, type EstadoManutencao, type EstadoStorage } from './aplicarLocal';
 import { executarOperacao } from './executores';
 import { contarFila, enfileirar, pedirEnvioDaFila, type TipoOperacao } from './fila';
 import { guardarArquivo } from './arquivos';
-import type { AtualizarExecucaoDados, AtualizarLinhaDados, ChaveDeConsulta, CriarCasalDados, CriarDocumentoCompletoDados, ExcluirGatoDados, SubstituirConjuntoDados, DefinirAdiamentoDados, DefinirClassificacoesDados, DefinirFotoDados, DefinirPessoasExecucaoDados, ExcluirAnexoDados, ExcluirLinhasDados, IncluirAnexoDados, InserirLinhaDados, LinhaGenerica, EdicaoStorageDados, ExcluirExecucaoDados, InserirExecucaoDados, SalvarCaixaDados } from './operacoes';
+import type { AtualizarExecucaoDados, AtualizarLinhaDados, ChaveDeConsulta, CriarPessoaDados, CriarDocumentoCompletoDados, ExcluirGatoDados, SubstituirConjuntoDados, DefinirAdiamentoDados, DefinirClassificacoesDados, DefinirFotoDados, DefinirPessoasExecucaoDados, ExcluirAnexoDados, ExcluirLinhasDados, IncluirAnexoDados, InserirLinhaDados, LinhaGenerica, EdicaoStorageDados, ExcluirExecucaoDados, InserirExecucaoDados, SalvarCaixaDados } from './operacoes';
 import type { AdiamentoTarefa, AnexoCaixaStorage, AnexoStorage, CaixaStorage, HistoricoPessoa, HistoricoTarefa, ItemStorage, ObsStorage, TagItem, TarefaManutencao } from '../../types';
 
 function porOrdem<T extends { ordem: number; nome: string }>(lista: T[]): T[] {
@@ -97,19 +97,17 @@ export function aplicarNoCache(qc: QueryClient, tipo: TipoOperacao, dados: unkno
       qc.setQueryData(['documento_anexos', id], d.anexos.map((a) => ({ criado_em: new Date().toISOString(), ...a.linha })));
       return;
     }
-    case 'casal.criar': {
-      const d = dados as CriarCasalDados;
-      const novo = aplicarCriarCasal(
-        { pessoas: qc.getQueryData<LinhaGenerica[]>(['documentos_pessoas']) ?? [], membros: qc.getQueryData<LinhaGenerica[]>(['documentos_casal_membros']) ?? [] },
-        d
-      );
-      qc.setQueryData(['documentos_pessoas'], novo.pessoas);
-      qc.setQueryData(['documentos_casal_membros'], novo.membros);
-      // A lista de documentos de cada pessoa nova (e do casal) já abre com os documentos padrão.
-      const dono = (pessoaId: string, linhas: LinhaGenerica[]) =>
-        qc.setQueryData(['documentos', 'pessoais', pessoaId, null], linhas.filter((l) => l.pessoa_id === pessoaId));
-      for (const p of d.pessoas) dono(p.id, d.documentosPessoas);
-      dono(d.casal.id, d.documentosCasal);
+    case 'arquivo.excluir':
+      // Nada na tela muda: quem apontava para o arquivo já mudou antes.
+      return;
+    case 'pessoa.criar': {
+      const d = dados as CriarPessoaDados;
+      atualizarLista(qc, ['documentos_pessoas'], (lista) => aplicarInserirLinha(lista, { linha: d.pessoa }));
+      // A lista da pessoa nova já abre com os documentos escolhidos; os em comum entram na lista deles.
+      qc.setQueryData(['documentos', 'pessoais', d.pessoa.id, null], d.documentos.filter((l) => l.pessoa_id === d.pessoa.id));
+      for (const linha of d.documentos.filter((l) => !l.pessoa_id)) {
+        atualizarLista(qc, ['documentos', 'pessoais', 'em_comum', null], (lista) => aplicarInserirLinha(lista, { linha, ordenarPor: { campo: 'ordem' } }));
+      }
       return;
     }
     case 'gato.excluir': {

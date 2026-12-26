@@ -12,6 +12,7 @@ import type {
   DefinirPessoasExecucaoDados,
   EdicaoStorageDados,
   ExcluirAnexoDados,
+  ExcluirArquivosDados,
   ExcluirExecucaoDados,
   ExcluirLinhasDados,
   IncluirAnexoDados,
@@ -19,7 +20,7 @@ import type {
   InserirLinhaDados,
   SubstituirConjuntoDados,
   CriarDocumentoCompletoDados,
-  CriarCasalDados,
+  CriarPessoaDados,
   ExcluirGatoDados,
   SalvarCaixaDados,
 } from './operacoes';
@@ -303,24 +304,13 @@ export async function executarCriarDocumentoCompleto({ documento, campos, locais
   }
 }
 
-/** Cria o casal: pessoas novas e seus documentos padrão, o casal, os dois vínculos e os documentos do casal. */
-export async function executarCriarCasal({ pessoas, documentosPessoas, casal, membros, documentosCasal }: CriarCasalDados): Promise<void> {
-  if (pessoas.length > 0) {
-    const { error } = await supabase.from('documentos_pessoas').upsert(pessoas);
-    if (error) throw error;
-  }
-  if (documentosPessoas.length > 0) {
-    const { error } = await supabase.from('documentos').upsert(documentosPessoas);
-    if (error) throw error;
-  }
-  const { error: erroCasal } = await supabase.from('documentos_pessoas').upsert(casal);
-  if (erroCasal) throw erroCasal;
-  const { error: erroMembros } = await supabase.from('documentos_casal_membros').upsert(membros, { onConflict: 'casal_id,pessoa_id' });
-  if (erroMembros) throw erroMembros;
-  if (documentosCasal.length > 0) {
-    const { error } = await supabase.from('documentos').upsert(documentosCasal);
-    if (error) throw error;
-  }
+/** Cria a pessoa da família e os documentos escolhidos para ela. */
+export async function executarCriarPessoa({ pessoa, documentos }: CriarPessoaDados): Promise<void> {
+  const { error } = await supabase.from('documentos_pessoas').upsert(pessoa);
+  if (error) throw error;
+  if (documentos.length === 0) return;
+  const { error: erroDocumentos } = await supabase.from('documentos').upsert(documentos);
+  if (erroDocumentos) throw erroDocumentos;
 }
 
 /** Exclui o gato com tudo dele: as linhas saem por cascade e os arquivos (exames, foto e anexos de documentos) são apagados do bucket antes. */
@@ -375,8 +365,12 @@ export async function executarOperacao({ tipo, dados }: Pick<OperacaoPendente, '
       return executarSubstituirConjunto(dados as SubstituirConjuntoDados);
     case 'documento.criarCompleto':
       return executarCriarDocumentoCompleto(dados as CriarDocumentoCompletoDados);
-    case 'casal.criar':
-      return executarCriarCasal(dados as CriarCasalDados);
+    case 'arquivo.excluir': {
+      const { bucket, caminhos } = dados as ExcluirArquivosDados;
+      return removerArquivos(bucket, caminhos);
+    }
+    case 'pessoa.criar':
+      return executarCriarPessoa(dados as CriarPessoaDados);
     case 'gato.excluir':
       return executarExcluirGato(dados as ExcluirGatoDados);
   }
