@@ -7,6 +7,8 @@ import { useCategorias } from '../../hooks/useCategorias';
 import { useDocumentosPendentes, useDocumentosPessoas } from '../../hooks/useDocumentos';
 import { useVistos } from '../../hooks/useVistos';
 import { useItens } from '../../hooks/useItens';
+import { useItensGarantias } from '../../hooks/useItensGarantias';
+import { useAvisosParcelas } from '../../hooks/useParcelas';
 import { useNomesUsuarios } from '../../hooks/useNomesUsuarios';
 import { useProjetos } from '../../hooks/useProjetos';
 import { useProximasDatasGatos } from '../../hooks/useProximasDatasGatos';
@@ -453,26 +455,46 @@ function SecaoProximos() {
 }
 
 function SecaoGarantias() {
-  const { data: itens, isLoading, isError } = useItens();
+  const itens = useItens();
+  const garantias = useItensGarantias();
   const hoje = hojeIso();
-  const lista = useMemo(() => garantiasVencendo(itens ?? [], hoje, somarDias(hoje, DIAS_GARANTIA)), [itens, hoje]);
+  const lista = useMemo(() => garantiasVencendo(itens.data ?? [], garantias.data ?? [], hoje, somarDias(hoje, DIAS_GARANTIA)), [itens.data, garantias.data, hoje]);
   return (
     <Secao titulo="Garantias vencendo" abrir={{ para: '/apartamento/itens', texto: 'Abrir Itens' }}>
-      {isLoading ? (
+      {itens.isLoading || garantias.isLoading ? (
         <p>Carregando…</p>
-      ) : isError ? (
-        <p role="alert">Não foi possível carregar os itens.</p>
+      ) : itens.isError || garantias.isError ? (
+        <p role="alert">Não foi possível carregar as garantias.</p>
       ) : lista.length === 0 ? (
         <p className="hierarquia-vazio">Nenhuma garantia termina nos próximos 60 dias.</p>
       ) : (
         <ul className="hoje-lista">
-          {lista.map((i) => (
-            <li key={i.id}>
-              {i.nome}: garantia até {formatarData(i.garantia_ate!)} ({textoDeDias(diasEntre(hoje, i.garantia_ate!))})
+          {lista.map(({ item, ate }) => (
+            <li key={item.id}>
+              {item.nome}: coberto até {formatarData(ate)} ({textoDeDias(diasEntre(hoje, ate))})
             </li>
           ))}
         </ul>
       )}
+    </Secao>
+  );
+}
+
+/** Só aparece quando há parcela vencida ou dentro do prazo de aviso. */
+function SecaoIptu() {
+  const { avisos } = useAvisosParcelas();
+  const hoje = hojeIso();
+  if (avisos.length === 0) return null;
+  return (
+    <Secao titulo="Parcelas do IPTU" abrir={{ para: '/apartamento/documentos', texto: 'Abrir Documentos do apartamento' }}>
+      <ul className="hoje-lista">
+        {avisos.map(({ parcela, titulo, vencida }) => (
+          <li key={parcela.id} className={vencida ? 'hoje-atrasada' : undefined}>
+            {titulo}
+            {parcela.valor !== null ? `, ${formatarMoeda(parcela.valor)}` : ''}, {vencida ? 'venceu' : 'vence'} em {formatarData(parcela.vencimento)} ({textoDeDias(diasEntre(hoje, parcela.vencimento))})
+          </li>
+        ))}
+      </ul>
     </Secao>
   );
 }
@@ -555,6 +577,8 @@ export function SecaoDoAssunto({ chave, onFeita }: { chave: ChaveAssuntoHoje; on
       return <SecaoAcerto />;
     case 'proximos_7_dias':
       return <SecaoProximos />;
+    case 'iptu':
+      return <SecaoIptu />;
     case 'garantias':
       return <SecaoGarantias />;
     case 'projetos':

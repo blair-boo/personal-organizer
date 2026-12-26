@@ -1,6 +1,7 @@
 import type { EstadoValidade } from '../lib/validadeDocumento';
 import type { RenovarTipo, VencimentoTipo, VencimentoUnidade } from '../types';
 import { IconeFuncao } from './IconeUso';
+import { classeLido, RotuloLido } from './LeitorDocumento';
 
 export interface LinhaLocal {
   chave: string;
@@ -38,11 +39,14 @@ export function ValidadeDocumento({
   onChange,
   locais,
   onLocaisChange,
+  dataLida = false,
 }: {
   valor: EstadoValidade;
   onChange: (valor: EstadoValidade) => void;
   locais: LinhaLocal[];
   onLocaisChange: (locais: LinhaLocal[]) => void;
+  /** A data veio da leitura do arquivo e ainda não foi conferida. */
+  dataLida?: boolean;
 }) {
   const vence = valor.tipo === 'data' || valor.tipo === 'prazo';
   const online = valor.renovarTipo === 'online' || valor.renovarTipo === 'ambos';
@@ -58,8 +62,8 @@ export function ValidadeDocumento({
         </select>
       </label>
       {valor.tipo === 'data' && (
-        <label>
-          Validade
+        <label className={classeLido(dataLida)}>
+          <RotuloLido lido={dataLida}>Validade</RotuloLido>
           <input type="date" value={valor.data} onChange={(e) => onChange({ ...valor, data: e.target.value })} />
         </label>
       )}

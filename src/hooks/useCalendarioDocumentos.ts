@@ -11,6 +11,7 @@ interface LinhaFeed {
   criado_em: string;
   incluir_gatos: boolean;
   incluir_tarefas: boolean;
+  incluir_iptu: boolean;
   documentos_calendario_feed_pessoas: { pessoa: PessoaDocumentos | null }[];
 }
 
@@ -20,7 +21,7 @@ export function useCalendarioFeeds() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('documentos_calendario_feeds')
-        .select('id, nome, token, criado_em, incluir_gatos, incluir_tarefas, documentos_calendario_feed_pessoas(pessoa:documentos_pessoas(*))')
+        .select('id, nome, token, criado_em, incluir_gatos, incluir_tarefas, incluir_iptu, documentos_calendario_feed_pessoas(pessoa:documentos_pessoas(*))')
         .order('criado_em');
       if (error) throw error;
       return (data as unknown as LinhaFeed[]).map(
@@ -31,6 +32,7 @@ export function useCalendarioFeeds() {
           criado_em: linha.criado_em,
           incluir_gatos: linha.incluir_gatos,
           incluir_tarefas: linha.incluir_tarefas,
+          incluir_iptu: linha.incluir_iptu,
           pessoas: linha.documentos_calendario_feed_pessoas.map((p) => p.pessoa).filter((p): p is PessoaDocumentos => p !== null),
         })
       );
@@ -41,10 +43,10 @@ export function useCalendarioFeeds() {
 export function useCriarCalendarioFeed() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ nome, pessoaIds, incluirGatos, incluirTarefas }: { nome: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean }) => {
+    mutationFn: async ({ nome, pessoaIds, incluirGatos, incluirTarefas, incluirIptu }: { nome: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean; incluirIptu: boolean }) => {
       const { data: feed, error: erroFeed } = await supabase
         .from('documentos_calendario_feeds')
-        .insert({ nome, incluir_gatos: incluirGatos, incluir_tarefas: incluirTarefas })
+        .insert({ nome, incluir_gatos: incluirGatos, incluir_tarefas: incluirTarefas, incluir_iptu: incluirIptu })
         .select()
         .single();
       if (erroFeed) throw erroFeed;
@@ -58,12 +60,12 @@ export function useCriarCalendarioFeed() {
   });
 }
 
-/** Troca quem está incluído no link (e se traz os gatos), sem mudar a URL (token continua o mesmo). */
+/** Troca quem está incluído no link (e se traz gatos, tarefas e IPTU), sem mudar a URL (token continua o mesmo). */
 export function useAtualizarPessoasFeed() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ feedId, pessoaIds, incluirGatos, incluirTarefas }: { feedId: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean }) => {
-      const { error: erroGatos } = await supabase.from('documentos_calendario_feeds').update({ incluir_gatos: incluirGatos, incluir_tarefas: incluirTarefas }).eq('id', feedId);
+    mutationFn: async ({ feedId, pessoaIds, incluirGatos, incluirTarefas, incluirIptu }: { feedId: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean; incluirIptu: boolean }) => {
+      const { error: erroGatos } = await supabase.from('documentos_calendario_feeds').update({ incluir_gatos: incluirGatos, incluir_tarefas: incluirTarefas, incluir_iptu: incluirIptu }).eq('id', feedId);
       if (erroGatos) throw erroGatos;
       const { error: erroExcluir } = await supabase.from('documentos_calendario_feed_pessoas').delete().eq('feed_id', feedId);
       if (erroExcluir) throw erroExcluir;

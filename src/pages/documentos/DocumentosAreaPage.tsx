@@ -1,26 +1,25 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AnexosDocumentoNovo, ArquivosDocumento, EditorAnexosDocumento, type AnexoNovo } from '../../components/AnexosDocumento';
+import { ArquivosDocumento } from '../../components/AnexosDocumento';
 import { CampoCopiavel } from '../../components/CampoCopiavel';
-import { EditorCampos, type LinhaCampo } from '../../components/EditorCampos';
-import { BotaoSalvarModal, ModalBase } from '../../components/ModalBase';
+import { DocumentoAreaModal } from '../../components/DocumentoAreaModal';
+import { ParcelasDocumento } from '../../components/ParcelasDocumento';
 import { IconeFuncao } from '../../components/IconeUso';
 import { useDialogos } from '../../components/Dialogo';
 import { useToast } from '../../components/Toast';
 import { mensagemDeErro } from '../../lib/erros';
-import { caminhoAnexoDocumento } from '../../lib/storage';
+import { formatarData, hojeIso } from '../../lib/datas';
+import { MODELO_CERTIDAO, MODELO_IPTU, resumoDasParcelas } from '../../lib/parcelas';
+import { useParcelasDoDocumento } from '../../hooks/useParcelas';
+import { usePermissoes } from '../../hooks/usePermissoes';
 import {
-  useCriarDocumentoCompleto,
   useDocumentoCampos,
   useDocumentos,
   useExcluirDocumento,
   useRenomearDocumento,
   useReordenarDocumentos,
-  useSalvarCamposDocumento,
-  type AnexoParaSalvar,
-  type DadosCampoDocumento,
 } from '../../hooks/useDocumentos';
 import type { AreaDocumento, Documento } from '../../types';
 
@@ -31,6 +30,22 @@ const AREA_LABEL: Record<AreaDocumento, string> = {
   outros: 'Outros',
   gatos: 'Gatos',
 };
+
+/** Linha abaixo do título: a próxima parcela do IPTU ou a validade da certidão. */
+function SituacaoDocumento({ documento }: { documento: Documento }) {
+  const { parcelas } = useParcelasDoDocumento(documento.id);
+  const hoje = hojeIso();
+  if (documento.modelo === MODELO_IPTU) {
+    const resumo = resumoDasParcelas(parcelas, hoje);
+    const vencida = parcelas.some((p) => !p.paga_em && p.vencimento < hoje);
+    return resumo && <span className={vencida ? 'vistos-vencido' : 'conta-detalhe'}>{resumo}</span>;
+  }
+  if (documento.modelo === MODELO_CERTIDAO && documento.vencimento_data) {
+    const vencida = documento.vencimento_data < hoje;
+    return <span className={vencida ? 'vistos-vencido' : 'conta-detalhe'}>{`${vencida ? 'Venceu em' : 'Válida até'} ${formatarData(documento.vencimento_data)}`}</span>;
+  }
+  return null;
+}
 
 function ItemDocumentoLinha({
   documento,
@@ -101,7 +116,10 @@ function ItemDocumentoLinha({
       )}
       <button type="button" className="documentos-titulo-botao" onClick={onExpandir} disabled={pendente}>
         <span className="documentos-seta">{expandido ? '▾' : '▸'}</span>
-        {tituloExibido}
+        <span className="documentos-titulo-texto">
+          {tituloExibido}
+          <SituacaoDocumento documento={documento} />
+        </span>
       </button>
       {modoEdicao && !pendente && (
         <button type="button" className="btn-icone" onClick={onIniciarRenomear} title="Renomear" aria-label={`Renomear ${tituloExibido}`}>
@@ -125,6 +143,7 @@ function ItemDocumentoLinha({
 /** Documento aberto na lista: tocar num campo copia; um botão só edita o documento inteiro. */
 function ItemDocumentoExpandido({ documento, onEditar }: { documento: Documento; onEditar?: () => void }) {
   const { data: campos, isLoading, isError } = useDocumentoCampos(documento.id);
+  const { podeEditar } = usePermissoes();
   if (isLoading) return <p>Carregando…</p>;
   return (
     <div className="documentos-item-expandido">
@@ -139,6 +158,7 @@ function ItemDocumentoExpandido({ documento, onEditar }: { documento: Documento;
           ))}
         </div>
       )}
+      {documento.modelo === MODELO_IPTU && <ParcelasDocumento documentoId={documento.id} podeEditar={podeEditar('documentos:apartamento')} />}
       <ArquivosDocumento documentoId={documento.id} />
       {onEditar && (
         <div className="documentos-acoes-documento">
@@ -154,7 +174,6 @@ function ItemDocumentoExpandido({ documento, onEditar }: { documento: Documento;
 /** Lista de documentos de uma área. Em Gatos, `gatoId` limita aos documentos de um gato. */
 export function DocumentosAreaPage({ area, gatoId }: { area: AreaDocumento; gatoId?: string }) {
   const { data: documentos, isLoading } = useDocumentos(area, undefined, gatoId);
-  const criarCompleto = useCriarDocumentoCompleto(area, undefined, gatoId);
   const renomear = useRenomearDocumento(area, undefined, gatoId);
   const excluir = useExcluirDocumento(area, undefined, gatoId);
   const reordenar = useReordenarDocumentos(area, undefined, gatoId);
@@ -171,30 +190,7 @@ export function DocumentosAreaPage({ area, gatoId }: { area: AreaDocumento; gato
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
   const [salvando, setSalvando] = useState(false);
 
-  const [modalAberto, setModalAberto] = useState(false);
-  const [documentoEditando, setDocumentoEditando] = useState<Documento | null>(null);
-  const [novoId, setNovoId] = useState<string>('');
-  const [novoTitulo, setNovoTitulo] = useState('');
-  const [novosCampos, setNovosCampos] = useState<LinhaCampo[]>([]);
-  const [novosAnexos, setNovosAnexos] = useState<AnexoNovo[]>([]);
-  const [tituloEdicao, setTituloEdicao] = useState('');
-  const [camposEdicao, setCamposEdicao] = useState<LinhaCampo[]>([]);
-  const [salvandoModal, setSalvandoModal] = useState(false);
-
-  const { data: camposDocumentoEditando } = useDocumentoCampos(documentoEditando?.id ?? '');
-  const salvarCamposEdicao = useSalvarCamposDocumento(documentoEditando?.id ?? '');
-  const campoSeedRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!documentoEditando) {
-      campoSeedRef.current = null;
-      return;
-    }
-    if (campoSeedRef.current === documentoEditando.id) return;
-    if (camposDocumentoEditando === undefined) return;
-    campoSeedRef.current = documentoEditando.id;
-    setCamposEdicao(camposDocumentoEditando.map((c) => ({ chave: c.id, nome: c.nome, conteudo: c.conteudo ?? '' })));
-  }, [documentoEditando, camposDocumentoEditando]);
+  const [modal, setModal] = useState<{ documento?: Documento } | null>(null);
 
   const haAlteracoesOrdem = ordemLocal !== null;
   const temPendencias = haAlteracoesOrdem || exclusoesPendentes.size > 0 || renomeacoesPendentes.size > 0;
@@ -309,97 +305,6 @@ export function DocumentosAreaPage({ area, gatoId }: { area: AreaDocumento; gato
     setOrdemLocal(arrayMove(base, oldIndex, newIndex));
   }
 
-  function abrirNovo() {
-    setDocumentoEditando(null);
-    setNovoId(crypto.randomUUID());
-    setNovoTitulo('');
-    setNovosCampos([]);
-    setNovosAnexos([]);
-    setModalAberto(true);
-  }
-
-  function abrirEdicao(d: Documento) {
-    campoSeedRef.current = null;
-    setDocumentoEditando(d);
-    setTituloEdicao(d.titulo);
-    setCamposEdicao([]);
-    setModalAberto(true);
-  }
-
-  function fecharEdicao() {
-    setModalAberto(false);
-    setDocumentoEditando(null);
-  }
-
-  async function fecharModal() {
-    if (!documentoEditando && (novoTitulo.trim() || novosCampos.some((c) => c.nome.trim() || c.conteudo.trim()) || novosAnexos.length > 0)) {
-      const ok = await confirmar({ titulo: 'Descartar este documento?', mensagem: 'O que você preencheu não será salvo.', confirmarRotulo: 'Descartar', perigoso: true });
-      if (!ok) return;
-    }
-    setModalAberto(false);
-    setDocumentoEditando(null);
-  }
-
-  async function salvarNovo() {
-    if (!novoTitulo.trim()) {
-      mostrarToast('Dê um título ao documento.', 'erro');
-      return;
-    }
-    const camposInvalidos = novosCampos.some((c) => c.conteudo.trim() && !c.nome.trim());
-    if (camposInvalidos) {
-      mostrarToast('Dê um nome ao campo antes de salvar.', 'erro');
-      return;
-    }
-    setSalvandoModal(true);
-    try {
-      const camposValidos = novosCampos.filter((c) => c.nome.trim());
-      const campos: DadosCampoDocumento[] = camposValidos.map((c) => ({ nome: c.nome.trim(), conteudo: c.conteudo.trim() || null, copiavel: true }));
-      const anexos: AnexoParaSalvar[] = novosAnexos.map((a) => ({
-        nome: a.nome,
-        arquivo_url: caminhoAnexoDocumento('documentos-pessoais', novoId, a.nome, a.arquivo),
-        nome_arquivo: a.arquivo.name,
-        arquivoLocal: a.arquivo,
-      }));
-      await criarCompleto.mutateAsync({ id: novoId, titulo: novoTitulo.trim(), camposLivres: campos, anexos });
-      mostrarToast('Documento salvo.');
-      setModalAberto(false);
-    } catch (err) {
-      mostrarToast(mensagemDeErro(err), 'erro');
-    } finally {
-      setSalvandoModal(false);
-    }
-  }
-
-  async function salvarEdicao() {
-    if (!documentoEditando) return;
-    if (!tituloEdicao.trim()) {
-      mostrarToast('Dê um título ao documento.', 'erro');
-      return;
-    }
-    const camposInvalidos = camposEdicao.some((c) => c.conteudo.trim() && !c.nome.trim());
-    if (camposInvalidos) {
-      mostrarToast('Dê um nome ao campo antes de salvar.', 'erro');
-      return;
-    }
-    setSalvandoModal(true);
-    try {
-      if (tituloEdicao.trim() !== documentoEditando.titulo) {
-        await renomear.mutateAsync({ id: documentoEditando.id, titulo: tituloEdicao.trim() });
-      }
-      const campos: DadosCampoDocumento[] = camposEdicao
-        .filter((c) => c.nome.trim())
-        .map((c) => ({ nome: c.nome.trim(), conteudo: c.conteudo.trim() || null, copiavel: true }));
-      await salvarCamposEdicao.mutateAsync(campos);
-      mostrarToast('Documento salvo.');
-      setModalAberto(false);
-      setDocumentoEditando(null);
-    } catch (err) {
-      mostrarToast(mensagemDeErro(err), 'erro');
-    } finally {
-      setSalvandoModal(false);
-    }
-  }
-
   return (
     <div className="documentos-lista-pagina">
       <div className="documentos-busca-linha">
@@ -411,7 +316,7 @@ export function DocumentosAreaPage({ area, gatoId }: { area: AreaDocumento; gato
           aria-label={`Buscar em ${AREA_LABEL[area]}`}
           disabled={haAlteracoesOrdem}
         />
-        <button type="button" className="botao-adicionar-principal" onClick={abrirNovo} disabled={modoEdicao}>
+        <button type="button" className="botao-adicionar-principal" onClick={() => setModal({})} disabled={modoEdicao}>
           + Documento
         </button>
         <button
@@ -465,7 +370,7 @@ export function DocumentosAreaPage({ area, gatoId }: { area: AreaDocumento; gato
                       onMarcarExclusao={() => marcarExclusao(d)}
                       onDesfazerExclusao={() => desfazerExclusao(d)}
                     />
-                    {expandido && <ItemDocumentoExpandido documento={d} onEditar={pendente ? undefined : () => abrirEdicao(d)} />}
+                    {expandido && <ItemDocumentoExpandido documento={d} onEditar={pendente ? undefined : () => setModal({ documento: d })} />}
                   </div>
                 );
               })}
@@ -474,35 +379,7 @@ export function DocumentosAreaPage({ area, gatoId }: { area: AreaDocumento; gato
         </DndContext>
       )}
 
-      <ModalBase aberto={modalAberto} rotulo={documentoEditando ? documentoEditando.titulo : 'Novo documento'} onFechar={documentoEditando ? fecharEdicao : fecharModal} classe="modal-edicao" perguntarAoDescartar={!!documentoEditando} titulo={documentoEditando ? 'Editar documento' : 'Novo documento'} rodape={
-        <>
-          {documentoEditando ? (
-            <BotaoSalvarModal onClick={() => void salvarEdicao()} disabled={!tituloEdicao.trim()} salvando={salvandoModal} />
-          ) : (
-            <BotaoSalvarModal onClick={() => void salvarNovo()} disabled={!novoTitulo.trim()} salvando={salvandoModal} />
-          )}
-        </>
-      }>
-        {documentoEditando ? (
-          <>
-            <label>
-              Título
-              <input type="text" value={tituloEdicao} onChange={(e) => setTituloEdicao(e.target.value)} data-autofocus />
-            </label>
-            <EditorCampos campos={camposEdicao} onChange={setCamposEdicao} />
-            <EditorAnexosDocumento documentoId={documentoEditando.id} podeExcluir />
-          </>
-        ) : (
-          <>
-            <label>
-              Título
-              <input type="text" value={novoTitulo} onChange={(e) => setNovoTitulo(e.target.value)} data-autofocus />
-            </label>
-            <EditorCampos campos={novosCampos} onChange={setNovosCampos} />
-            <AnexosDocumentoNovo anexos={novosAnexos} onChange={setNovosAnexos} />
-          </>
-        )}
-      </ModalBase>
+      {modal && <DocumentoAreaModal area={area} gatoId={gatoId} documento={modal.documento} onFechar={() => setModal(null)} />}
     </div>
   );
 }

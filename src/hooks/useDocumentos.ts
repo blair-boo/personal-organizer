@@ -295,6 +295,20 @@ export function useAtualizarDocumentoPessoal(area: AreaDocumento, pessoaId?: str
   });
 }
 
+export type DadosDocumentoArea = Partial<Pick<Documento, 'titulo' | 'modelo' | 'aviso_dias' | 'vencimento_tipo' | 'vencimento_data' | 'vencimento_calculada'>>;
+
+/** Título, tipo (IPTU, certidão), aviso e validade de um documento fora de Pessoais. */
+export function useAtualizarDocumentoArea(area: AreaDocumento, gatoId?: string) {
+  const qc = useQueryClient();
+  const chave = queryKeyDocumentos(area, undefined, gatoId);
+  return useMutation({
+    onMutate: SEM_BLOQUEIO_OFFLINE,
+    mutationFn: ({ id, dados }: { id: string; dados: DadosDocumentoArea }) =>
+      executarOuEnfileirar(qc, 'tabela.atualizar', { tabela: 'documentos', consultas: [chave], id, mudancas: { ...dados }, ordenarPor: ORDEM_DOCUMENTOS }),
+    onSuccess: aposGravar(qc, [chave, CHAVE_PENDENCIAS]),
+  });
+}
+
 /** Campos dos documentos: os do modelo (Pessoais) e os livres. */
 
 function consultaDosCampos(documentoId: string) {
@@ -435,7 +449,7 @@ export interface AnexoParaSalvar {
 export interface CriarDocumentoCompletoInput {
   id: string;
   titulo: string;
-  camposFixos?: Partial<Omit<DadosDocumentoPessoal, 'titulo'>>;
+  camposFixos?: Partial<Omit<DadosDocumentoPessoal, 'titulo'>> & { modelo?: string | null };
   camposLivres?: DadosCampoDocumento[];
   locaisRenovacao?: DadosLocalRenovacao[];
   anexos?: AnexoParaSalvar[];

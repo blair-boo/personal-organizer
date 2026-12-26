@@ -1,7 +1,8 @@
+import { coberturaPorItem } from './garantias';
 import { tarefaAtrasada } from './historicoTarefa';
 import { proximaExecucao } from './manutencao';
 import { semResponsavel, tarefaDaPessoa } from './responsaveis';
-import type { BlocoHoje, ChaveAssuntoHoje, Conta, HistoricoPessoa, HistoricoTarefa, Item, Lancamento, ModoBlocoHoje, PessoaDocumentos, Projeto, TarefaManutencao } from '../types';
+import type { BlocoHoje, ChaveAssuntoHoje, Conta, HistoricoPessoa, HistoricoTarefa, Item, ItemGarantia, Lancamento, ModoBlocoHoje, PessoaDocumentos, Projeto, TarefaManutencao } from '../types';
 
 export interface TarefasDeUmaPessoa {
   /** Id da pessoa, ou 'sem' para as tarefas sem responsável. */
@@ -117,6 +118,7 @@ export const ASSUNTOS_HOJE: AssuntoHoje[] = [
   { chave: 'gatos', rotulo: 'Gatos', aba: 'documentos:gatos', modoPadrao: 'ambos' },
   { chave: 'documentos_pessoais', rotulo: 'Documentos pessoais', aba: 'documentos:pessoais', modoPadrao: 'ambos' },
   { chave: 'documentos_apartamento', rotulo: 'Documentos do apartamento', aba: 'documentos:apartamento', modoPadrao: 'ambos' },
+  { chave: 'iptu', rotulo: 'Parcelas do IPTU', aba: 'documentos:apartamento', modoPadrao: 'ambos' },
   { chave: 'alteracoes_pendentes', rotulo: 'Alterações pendentes', aba: 'principal:hoje', modoPadrao: 'secao' },
   { chave: 'quem_fez', rotulo: 'Quem fez o quê', aba: 'apartamento:tarefas', modoPadrao: 'secao' },
   { chave: 'saldo_mes', rotulo: 'Saldo do mês', aba: 'financas:resumo', modoPadrao: 'oculto' },
@@ -304,11 +306,23 @@ export function proximosDias(eventos: EventoProximo[], hoje: string, ate: string
 /** Dias à frente para avisar de garantia terminando. */
 export const DIAS_GARANTIA = 60;
 
-/** Itens com garantia terminando entre hoje e `ate` (inclusive), da mais próxima para a mais distante. */
-export function garantiasVencendo(itens: Item[], hoje: string, ate: string): Item[] {
+export interface GarantiaVencendo {
+  item: Pick<Item, 'id' | 'nome'>;
+  ate: string;
+}
+
+/**
+ * Itens que ficam sem nenhuma garantia entre hoje e `ate` (inclusive), do mais próximo para o mais distante.
+ * Garantia que acaba com outra (a estendida) ainda valendo não entra.
+ */
+export function garantiasVencendo(itens: Pick<Item, 'id' | 'nome'>[], garantias: Pick<ItemGarantia, 'item_id' | 'fim'>[], hoje: string, ate: string): GarantiaVencendo[] {
+  const cobertura = coberturaPorItem(garantias);
   return itens
-    .filter((i) => !!i.garantia_ate && i.garantia_ate >= hoje && i.garantia_ate <= ate)
-    .sort((a, b) => a.garantia_ate!.localeCompare(b.garantia_ate!) || a.nome.localeCompare(b.nome, 'pt-BR'));
+    .flatMap((item) => {
+      const fim = cobertura.get(item.id);
+      return fim && fim >= hoje && fim <= ate ? [{ item, ate: fim }] : [];
+    })
+    .sort((a, b) => a.ate.localeCompare(b.ate) || a.item.nome.localeCompare(b.item.nome, 'pt-BR'));
 }
 
 /** Projetos com status "em andamento", do mais antigo (data de início) para o mais novo; sem data no fim. */

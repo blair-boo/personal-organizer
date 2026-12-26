@@ -22,6 +22,8 @@ interface ModalBaseProps {
    * alterações?". Passe false quando o modal só mostra ou filtra dados, ou já tem a própria pergunta.
    */
   perguntarAoDescartar?: boolean;
+  /** Houve alteração que não passou por um campo (leitura de documento, por exemplo): também pergunta antes de descartar. */
+  alterado?: boolean;
   children: ReactNode;
 }
 
@@ -65,7 +67,7 @@ export function useFocoPreso(aberto: boolean, ref: RefObject<HTMLDivElement | nu
  * diálogos de confirmação, com o X no canto. X, Esc e clique no backdrop fecham; clique dentro
  * da caixa não fecha. Foco fica preso dentro da caixa (Tab/Shift+Tab).
  */
-export function ModalBase({ aberto, rotulo, onFechar, classe, titulo, rodape, perguntarAoDescartar = true, children }: ModalBaseProps) {
+export function ModalBase({ aberto, rotulo, onFechar, classe, titulo, rodape, perguntarAoDescartar = true, alterado = false, children }: ModalBaseProps) {
   const ref = useRef<HTMLDivElement>(null);
   const { confirmar } = useDialogos();
   const [mexeu, setMexeu] = useState(false);
@@ -79,7 +81,7 @@ export function ModalBase({ aberto, rotulo, onFechar, classe, titulo, rodape, pe
   if (!aberto) return null;
 
   async function pedirFechar() {
-    if (mexeu && perguntarAoDescartar) {
+    if ((mexeu || alterado) && perguntarAoDescartar) {
       const ok = await confirmar({ titulo: 'Descartar as alterações?', mensagem: 'O que você alterou não será salvo.', confirmarRotulo: 'Descartar', perigoso: true });
       if (!ok) return;
     }

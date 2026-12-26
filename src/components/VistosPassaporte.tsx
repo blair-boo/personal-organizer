@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { useExcluirVisto, useSalvarVisto, useVistos } from '../hooks/useVistos';
+import { useLeitor } from '../hooks/useLeitor';
 import { formatarData, hojeIso } from '../lib/datas';
 import { mensagemDeErro } from '../lib/erros';
+import { lerVisto, vistoTemDados, type VistoLido } from '../lib/leitorPessoais';
+import { completarVazios } from '../lib/leitorValidacao';
 import { NIVEL_CRIAR, NIVEL_EXCLUIR, type Nivel } from '../lib/pessoasVisiveis';
 import { situacaoDoVisto, tituloDoVisto } from '../lib/vencimentos';
 import type { EntradasVisto, Visto } from '../types';
-import { AcoesArquivo } from './AnexosDocumento';
+import { abrirAnexo, AcoesArquivo } from './AnexosDocumento';
 import { CampoCopiavel } from './CampoCopiavel';
 import { useDialogos } from './Dialogo';
 import { IconeChevron } from './IconesProvisorios';
 import { IconeFuncao } from './IconeUso';
+import { arquivoNovo, ArquivosNovos, BotaoLerDocumento, classeLido, RotuloLido, type ArquivoNovo } from './LeitorDocumento';
 import { BotaoSalvarModal, ModalBase } from './ModalBase';
 import { useToast } from './Toast';
 
@@ -34,14 +38,39 @@ function VistoModal({ visto, pessoaId, passaporteNumero, podeExcluir, onFechar }
   const [entradas, setEntradas] = useState<EntradasVisto | ''>(visto?.entradas ?? '');
   const [aviso, setAviso] = useState(visto?.aviso_vencimento ?? true);
   const [avisoDias, setAvisoDias] = useState(visto ? String(visto.aviso_dias ?? '') : AVISO_PADRAO_DIAS);
-  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arquivos, setArquivos] = useState<ArquivoNovo[]>([]);
+  const [lidos, setLidos] = useState<ReadonlySet<string>>(new Set());
   const [removerArquivo, setRemoverArquivo] = useState(false);
+
+  const leitor = useLeitor<VistoLido>({
+    interpretar: (lido) => lerVisto(lido, hojeIso()),
+    temDados: vistoTemDados,
+    aplicar: ({ entradas: entradasLidas, ...lido }) => {
+      // O número do passaporte atual é só sugestão do formulário novo: o que está escrito no visto vale mais.
+      const sugestao = !visto && !!lido.passaporte_numero && campos.passaporte_numero === (passaporteNumero ?? '');
+      const { valores, preenchidos } = completarVazios(sugestao ? { ...campos, passaporte_numero: '' } : campos, lido as Partial<typeof campos>);
+      const poeEntradas = !entradas && !!entradasLidas;
+      setCampos(valores);
+      if (poeEntradas) setEntradas(entradasLidas);
+      setLidos((atual) => new Set([...atual, ...preenchidos, ...(poeEntradas ? ['entradas'] : [])]));
+      return preenchidos.length + (poeEntradas ? 1 : 0);
+    },
+  });
+  const conferido = (chave: string) => setLidos((atual) => new Set([...atual].filter((c) => c !== chave)));
 
   function campo(chave: keyof typeof campos, rotulo: string, tipo: 'text' | 'date' = 'text') {
     return (
-      <label>
-        {rotulo}
-        <input type={tipo} value={campos[chave]} onChange={(e) => setCampos({ ...campos, [chave]: e.target.value })} data-autofocus={chave === 'pais' || undefined} />
+      <label className={classeLido(lidos.has(chave))}>
+        <RotuloLido lido={lidos.has(chave)}>{rotulo}</RotuloLido>
+        <input
+          type={tipo}
+          value={campos[chave]}
+          onChange={(e) => {
+            setCampos({ ...campos, [chave]: e.target.value });
+            conferido(chave);
+          }}
+          data-autofocus={chave === 'pais' || undefined}
+        />
       </label>
     );
   }
@@ -66,7 +95,7 @@ function VistoModal({ visto, pessoaId, passaporteNumero, podeExcluir, onFechar }
           aviso_dias: aviso && Number(avisoDias) > 0 ? Number(avisoDias) : null,
           anotacoes: texto(campos.anotacoes),
         },
-        arquivo,
+        arquivo: arquivos.find((a) => a.guardar)?.arquivo ?? null,
         removerArquivo,
       });
       mostrarToast('Visto salvo.');
@@ -84,16 +113,22 @@ function VistoModal({ visto, pessoaId, passaporteNumero, podeExcluir, onFechar }
   const titulo = visto ? 'Editar visto' : 'Novo visto';
   const temArquivo = !!visto?.arquivo_url && !removerArquivo;
   return (
-    <ModalBase aberto rotulo={titulo} onFechar={onFechar} classe="modal-edicao" titulo={titulo} rodape={<BotaoSalvarModal onClick={() => void gravar()} disabled={!campos.pais.trim()} salvando={salvar.isPending} rotulo="Salvar visto" />}>
+    <ModalBase aberto rotulo={titulo} onFechar={onFechar} classe="modal-edicao" titulo={titulo} alterado={arquivos.length > 0 || leitor.situacao === 'preencheu'} rodape={<BotaoSalvarModal onClick={() => void gravar()} disabled={!campos.pais.trim()} salvando={salvar.isPending} rotulo="Salvar visto" />}>
       <div className="documentos-form-fixo">
         {campo('pais', 'País')}
         {campo('tipo', 'Tipo')}
         {campo('numero', 'Número do visto')}
         {campo('numero_controle', 'Número de controle')}
         {campo('posto_emissor', 'Posto emissor')}
-        <label>
-          Entradas
-          <select value={entradas} onChange={(e) => setEntradas(e.target.value as EntradasVisto | '')}>
+        <label className={classeLido(lidos.has('entradas'))}>
+          <RotuloLido lido={lidos.has('entradas')}>Entradas</RotuloLido>
+          <select
+            value={entradas}
+            onChange={(e) => {
+              setEntradas(e.target.value as EntradasVisto | '');
+              conferido('entradas');
+            }}
+          >
             <option value="">Selecione…</option>
             {(Object.keys(ROTULO_ENTRADAS) as EntradasVisto[]).map((v) => (
               <option key={v} value={v}>
@@ -115,9 +150,16 @@ function VistoModal({ visto, pessoaId, passaporteNumero, podeExcluir, onFechar }
             <input type="number" min={1} value={avisoDias} onChange={(e) => setAvisoDias(e.target.value)} />
           </label>
         )}
-        <label>
-          Anotações
-          <textarea rows={3} value={campos.anotacoes} onChange={(e) => setCampos({ ...campos, anotacoes: e.target.value })} />
+        <label className={classeLido(lidos.has('anotacoes'))}>
+          <RotuloLido lido={lidos.has('anotacoes')}>Anotações</RotuloLido>
+          <textarea
+            rows={3}
+            value={campos.anotacoes}
+            onChange={(e) => {
+              setCampos({ ...campos, anotacoes: e.target.value });
+              conferido('anotacoes');
+            }}
+          />
         </label>
       </div>
       <div className="documentos-secao">
@@ -137,11 +179,10 @@ function VistoModal({ visto, pessoaId, passaporteNumero, podeExcluir, onFechar }
             </li>
           </ul>
         )}
-        {(!temArquivo || podeExcluir) && (
-          <label>
-            {temArquivo ? 'Trocar o arquivo' : 'Anexar foto ou PDF (opcional)'}
-            <input type="file" accept="application/pdf,image/*" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
-          </label>
+        {/* Um arquivo por visto: escolher outro entra no lugar do anterior. */}
+        {(!temArquivo || podeExcluir) && <ArquivosNovos arquivos={arquivos} onChange={(lista) => setArquivos(lista.slice(-1))} criar={arquivoNovo} rotulo={temArquivo ? 'Trocar o arquivo' : 'Adicionar foto ou PDF (opcional)'} umSo />}
+        {(arquivos.length > 0 || temArquivo) && (
+          <BotaoLerDocumento leitor={leitor} arquivos={arquivos.length > 0 ? arquivos.map((a) => () => Promise.resolve(a.arquivo)) : [() => abrirAnexo(visto?.arquivo_url ?? '')]} />
         )}
       </div>
     </ModalBase>

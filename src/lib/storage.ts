@@ -38,12 +38,18 @@ export async function removerArquivos(bucket: string, caminhos: string[]): Promi
   if (error) throw error;
 }
 
-/** Caminho de um documento de item (nota fiscal/manual/outro), seguindo a convenção {nome}_nf / _manual / _outros. */
+/** Caminho de um documento de item (nota fiscal/manual/outro), seguindo a convenção {nome}_nf / _manual / _outros, com a hora no fim. */
 export function caminhoDocumentoItem(itemId: string, nomeItem: string, tipo: 'nota_fiscal' | 'manual' | 'outro', arquivo: File): string {
   const slug = slugify(nomeItem);
   const ext = extensaoDe(arquivo.name);
-  const sigla = tipo === 'nota_fiscal' ? 'nf' : tipo === 'manual' ? 'manual' : `outros-${Date.now()}`;
-  return `${itemId}/${slug}_${sigla}.${ext}`;
+  const sigla = tipo === 'nota_fiscal' ? 'nf' : tipo === 'manual' ? 'manual' : 'outros';
+  // A hora no nome evita que a segunda nota do mesmo item apague a primeira.
+  return `${itemId}/${slug}_${sigla}-${Date.now()}.${ext}`;
+}
+
+/** Caminho do arquivo de uma garantia (bucket itens-docs): {itemId}/garantias/{garantiaId}-{timestamp}.{ext}. */
+export function caminhoGarantiaItem(itemId: string, garantiaId: string, arquivo: File): string {
+  return `${itemId}/garantias/${garantiaId}-${Date.now()}.${extensaoDe(arquivo.name)}`;
 }
 
 /** Caminho de um anexo de projeto, seguindo a convenção projeto_{descricao do anexo}. */

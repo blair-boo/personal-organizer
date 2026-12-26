@@ -17,7 +17,7 @@ export function TagMultiSelect<T extends TagBase>({
   }
 
   if (todasTags.length === 0) {
-    return <p className="settings-secao-ajuda">Nenhuma tag cadastrada ainda — crie em Settings.</p>;
+    return <p className="settings-secao-ajuda">Nenhuma tag cadastrada ainda. Crie em Settings.</p>;
   }
 
   return (

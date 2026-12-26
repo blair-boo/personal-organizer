@@ -1,9 +1,13 @@
+/** Carrega o pdf.js (só quando um PDF é aberto), já com o worker que vem junto do app. */
+export async function carregarPdfjs() {
+  const pdfjsLib = await import('pdfjs-dist');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+  return pdfjsLib;
+}
+
 /** Extrai o texto de um PDF linha a linha, usando pdf.js no navegador. */
 export async function extrairTextoPdf(arquivo: File): Promise<string> {
-  const pdfjsLib = await import('pdfjs-dist');
-  const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-  pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
-
+  const pdfjsLib = await carregarPdfjs();
   const arrayBuffer = await arquivo.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 

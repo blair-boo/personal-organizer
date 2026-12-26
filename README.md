@@ -171,6 +171,22 @@ Aceitam alterações sem internet: Storage (caixas, itens, observações, tags e
 - **Campos:** tocar num campo copia o conteúdo. **Editar documento** libera todos os campos de uma vez e deixa excluir o anexo sem perder o que está preenchido. A vassoura fica para ordem, nome e exclusão.
 - **Login:** `documentos_pessoas.usuario_id` liga a pessoa ao login dela. Ao ligar, os documentos passam a ser só dela; ao tirar, voltam a ser da família.
 
+## Leitor de documentos
+
+"Ler documento" preenche os campos do formulário a partir de um PDF ou de uma foto, **no próprio aparelho**: sem IA, sem custo por uso e sem enviar o arquivo a ninguém. Nada é lido sem o toque no botão.
+
+- **Regras da tela:** campo já preenchido nunca é trocado; o que veio da leitura fica destacado com "lido do arquivo" até ser mexido; o arquivo só sobe ao salvar, e só com "Guardar no app" marcado (já vem marcado). Número com dígito verificador só entra se conferir, e data só entra se fizer sentido.
+- **Como lê:** `src/lib/leitorArquivo.ts`. PDF digital usa o texto do próprio PDF (pdf.js). Foto e PDF que é só imagem passam pelo Tesseract (`tesseract.js`, português) e pela leitura de QR Code e código de barras (zxing). Foto torta é endireitada e lida de novo; depois, uma segunda leitura completa os campos curtos em caixinhas e a faixa de letras do pé (passaporte, visto e CIN) é relida sozinha se os dígitos não baterem.
+- **Arquivos do leitor:** o plugin `arquivosDoLeitor` (`vite.config.ts`) publica o Tesseract, o idioma e os decodificadores de imagem em `leitor/<versões>/`, junto do app, por causa da Content Security Policy. Ficam fora do precache; o service worker guarda na primeira leitura, e daí em diante funciona sem internet.
+- **O que cada um entende:** `leitorNotaFiscal.ts`, `leitorGarantia.ts`, `leitorPessoais.ts` (os documentos padrão e o visto) e `leitorIptu.ts` (cobrança, certidão e as sugestões para os demais documentos), sobre `leitorTexto.ts` (linhas, rótulos e colunas) e `leitorValidacao.ts` (dígitos verificadores, datas, MRZ, linha digitável). São funções puras, testadas com dados inventados: nunca pôr documento de verdade nos testes, o repositório é público.
+- **Formulário novo com leitura:** `useLeitor` + `ArquivosNovos` + `BotaoLerDocumento` + `RotuloLido`.
+
+## Garantias e IPTU
+
+- **Garantias (Apartamento > Itens):** cada item tem uma lista (`itens_garantias`, migration `0043`), de três origens: prazo contado da nota, documento de garantia e garantia estendida. O item mostra "Coberto até", que é a data mais distante. `itens.garantia_ate` ficou sem uso.
+- **Apartamento > Documentos** mostra os mesmos documentos de Documentos > Apartamento, com a mesma permissão (`MESMA_PERMISSAO` em `src/lib/permissoesAbas.ts`).
+- **IPTU:** o tipo do documento fica em `documentos.modelo` (`iptu` ou `certidao_debitos`), as parcelas em `documentos_parcelas` e a antecedência do aviso em `documentos.aviso_dias` (vazio = 5 dias). A parcela aparece no Hoje dentro desse prazo, vira aviso no topo do app quando vence e entra no link de calendário que tiver "Incluir IPTU". Marcar como paga não cria lançamento em Finanças.
+
 ## Responsáveis das tarefas
 
 - **Responsável da tarefa:** escolha única no formulário: Nenhuma, cada pessoa, ou **Qualquer um** / **Juntos** (de quem está marcado como "Participa das tarefas da casa" em Settings > Família). Filtro por pessoa (a tarefa dividida é de cada participante), "Sem responsável" e kanban "Por pessoa" (arrastar muda a atribuição). Lógica em `src/lib/responsaveis.ts`.

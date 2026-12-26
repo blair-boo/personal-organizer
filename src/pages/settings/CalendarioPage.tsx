@@ -19,8 +19,8 @@ import type { CalendarioFeed, PessoaDocumentos } from '../../types';
 
 function nomesPessoas(feed: CalendarioFeed): string {
   const quem = feed.pessoas.length === 0 ? 'Todas as pessoas' : feed.pessoas.map((p) => p.nome).join(', ');
-  const extras = [feed.incluir_gatos ? 'gatos' : '', feed.incluir_tarefas ? 'tarefas' : ''].filter(Boolean);
-  return extras.length > 0 ? `${quem} + ${extras.join(' e ')}` : quem;
+  const extras = [feed.incluir_gatos ? 'gatos' : '', feed.incluir_tarefas ? 'tarefas' : '', feed.incluir_iptu ? 'IPTU' : ''].filter(Boolean);
+  return extras.length > 0 ? `${quem} + ${extras.join(' + ')}` : quem;
 }
 
 function FormularioFeed({
@@ -29,15 +29,16 @@ function FormularioFeed({
   onSalvar,
   salvando,
 }: {
-  inicial: { nome: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean };
+  inicial: { nome: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean; incluirIptu: boolean };
   pessoas: PessoaDocumentos[];
-  onSalvar: (dados: { nome: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean }) => void;
+  onSalvar: (dados: { nome: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean; incluirIptu: boolean }) => void;
   salvando: boolean;
 }) {
   const [nome, setNome] = useState(inicial.nome);
   const [todas, setTodas] = useState(inicial.pessoaIds.length === 0);
   const [incluirGatos, setIncluirGatos] = useState(inicial.incluirGatos);
   const [incluirTarefas, setIncluirTarefas] = useState(inicial.incluirTarefas);
+  const [incluirIptu, setIncluirIptu] = useState(inicial.incluirIptu);
   const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set(inicial.pessoaIds));
 
   function alternarPessoa(id: string) {
@@ -51,8 +52,8 @@ function FormularioFeed({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (salvando || !nome.trim() || (!todas && selecionadas.size === 0 && !incluirGatos && !incluirTarefas)) return;
-    onSalvar({ nome: nome.trim(), pessoaIds: todas ? [] : [...selecionadas], incluirGatos, incluirTarefas });
+    if (salvando || !nome.trim() || (!todas && selecionadas.size === 0 && !incluirGatos && !incluirTarefas && !incluirIptu)) return;
+    onSalvar({ nome: nome.trim(), pessoaIds: todas ? [] : [...selecionadas], incluirGatos, incluirTarefas, incluirIptu });
   }
 
   return (
@@ -84,6 +85,10 @@ function FormularioFeed({
         <input type="checkbox" checked={incluirTarefas} onChange={(e) => setIncluirTarefas(e.target.checked)} />
         Incluir as próximas tarefas (menos as diárias e semanais)
       </label>
+      <label className="calendario-checkbox-linha">
+        <input type="checkbox" checked={incluirIptu} onChange={(e) => setIncluirIptu(e.target.checked)} />
+        Incluir IPTU (parcelas em aberto)
+      </label>
     </form>
   );
 }
@@ -114,14 +119,14 @@ export function CalendarioPage() {
     setModalAberto(true);
   }
 
-  async function salvar(dados: { nome: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean }) {
+  async function salvar(dados: { nome: string; pessoaIds: string[]; incluirGatos: boolean; incluirTarefas: boolean; incluirIptu: boolean }) {
     setSalvando(true);
     try {
       if (feedEditando) {
         if (dados.nome !== feedEditando.nome) {
           await renomear.mutateAsync({ id: feedEditando.id, nome: dados.nome });
         }
-        await atualizarPessoas.mutateAsync({ feedId: feedEditando.id, pessoaIds: dados.pessoaIds, incluirGatos: dados.incluirGatos, incluirTarefas: dados.incluirTarefas });
+        await atualizarPessoas.mutateAsync({ feedId: feedEditando.id, pessoaIds: dados.pessoaIds, incluirGatos: dados.incluirGatos, incluirTarefas: dados.incluirTarefas, incluirIptu: dados.incluirIptu });
       } else {
         await criar.mutateAsync(dados);
       }
@@ -174,9 +179,9 @@ export function CalendarioPage() {
     <div className="settings-secao">
       <h2>Calendário</h2>
       <p className="settings-secao-ajuda">
-        Links de assinatura (.ics) com os vencimentos de Documentos Pessoais, as próximas vacinas e vermífugos dos gatos e as próximas tarefas, pro Calendário do iPhone ou Google
+        Links de assinatura (.ics) com os vencimentos de Documentos Pessoais, as próximas vacinas e vermífugos dos gatos, as próximas tarefas e as parcelas do IPTU, pro Calendário do iPhone ou Google
         Calendar. Cada link pode trazer todo mundo ou só pessoas específicas, e dá pra mudar quem está incluído
-        depois sem trocar a URL — ou gerar uma URL nova se precisar invalidar a antiga.
+        depois sem trocar a URL, ou gerar uma URL nova se precisar invalidar a antiga.
       </p>
       <div className="hierarquia-topo">
         <button type="button" onClick={abrirNovo}>
@@ -234,8 +239,8 @@ export function CalendarioPage() {
           key={feedEditando?.id ?? 'novo'}
           inicial={
             feedEditando
-              ? { nome: feedEditando.nome, pessoaIds: feedEditando.pessoas.map((p) => p.id), incluirGatos: feedEditando.incluir_gatos, incluirTarefas: feedEditando.incluir_tarefas }
-              : { nome: '', pessoaIds: [], incluirGatos: true, incluirTarefas: false }
+              ? { nome: feedEditando.nome, pessoaIds: feedEditando.pessoas.map((p) => p.id), incluirGatos: feedEditando.incluir_gatos, incluirTarefas: feedEditando.incluir_tarefas, incluirIptu: feedEditando.incluir_iptu }
+              : { nome: '', pessoaIds: [], incluirGatos: true, incluirTarefas: false, incluirIptu: false }
           }
           pessoas={pessoas ?? []}
           onSalvar={salvar}

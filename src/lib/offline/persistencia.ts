@@ -14,6 +14,7 @@ import { loginTemporario } from '../loginDoAparelho';
 const CONSULTAS_OFFLINE = new Set([
   'itens',
   'item_documentos',
+  'itens_garantias',
   'item_tags',
   'tags_itens',
   'projetos',
@@ -45,6 +46,8 @@ const CONSULTAS_OFFLINE = new Set([
   'documento_campos',
   'documento_locais_renovacao',
   'documento_anexos',
+  // Parcelas do IPTU (Apartamento > Documentos, Hoje e avisos).
+  'documentos_parcelas',
   'abas_config',
   'icones_usos',
   // Arrumação da aba Hoje de quem está logado (o id vai na chave).

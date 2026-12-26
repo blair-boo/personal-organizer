@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { EM_COMUM, useDocumentosPendentes, useDocumentosPessoas } from '../../hooks/useDocumentos';
+import { useAvisosParcelas } from '../../hooks/useParcelas';
 import { useVistos } from '../../hooks/useVistos';
 import { useContas } from '../../hooks/useContas';
 import { useLancamentosParcelados, useLancamentosPeriodo } from '../../hooks/useResumoFinanceiro';
@@ -65,13 +66,14 @@ export function useParcelamentosHoje() {
 
 const DIAS_A_FRENTE = 7;
 
-/** Tarefas, vacinas e vermífugos dos gatos e vencimentos de documentos de amanhã até daqui a 7 dias, por dia (só do que a pessoa pode ver). */
+/** Tarefas, vacinas e vermífugos dos gatos e vencimentos de documentos e de parcelas do IPTU de amanhã até daqui a 7 dias, por dia (só do que a pessoa pode ver). */
 export function useProximosSeteDias() {
   const { podeVer } = usePermissoes();
   const tarefas = useTarefasManutencao();
   const gatos = useProximasDatasGatos();
   const documentos = useDocumentosPendentes();
   const { data: vistos } = useVistos();
+  const { emAberto: parcelas } = useAvisosParcelas();
   const hoje = hojeIso();
   const ate = somarDias(hoje, DIAS_A_FRENTE);
   const veTarefas = podeVer('apartamento:tarefas');
@@ -89,15 +91,16 @@ export function useProximosSeteDias() {
       if (d.area === 'pessoais' && vePessoais) {
         eventos.push({ data: d.vencimento_calculada, tipo: 'documento', titulo: `${d.titulo} vence`, para: `/documentos/pessoais?pessoa=${d.pessoa_id ?? EM_COMUM}&doc=${d.id}` });
       } else if (d.area === 'apartamento' && veApartamento) {
-        eventos.push({ data: d.vencimento_calculada, tipo: 'documento', titulo: `${d.titulo} vence`, para: '/documentos/apartamento' });
+        eventos.push({ data: d.vencimento_calculada, tipo: 'documento', titulo: `${d.titulo} vence`, para: '/apartamento/documentos' });
       }
     }
+    for (const p of parcelas) eventos.push({ data: p.parcela.vencimento, tipo: 'documento', titulo: `${p.titulo} vence`, para: '/apartamento/documentos' });
     if (vePessoais) {
       for (const v of vistos ?? []) {
         if (v.validade) eventos.push({ data: v.validade, tipo: 'documento', titulo: `Visto ${tituloDoVisto(v)} vence`, para: `/documentos/pessoais?pessoa=${v.pessoa_id}&doc=${DOC_PASSAPORTE}` });
       }
     }
     return proximosDias(eventos, hoje, ate);
-  }, [veTarefas, veGatos, vePessoais, veApartamento, tarefas.data, gatos, documentos.data, vistos, hoje, ate]);
+  }, [veTarefas, veGatos, vePessoais, veApartamento, tarefas.data, gatos, documentos.data, vistos, parcelas, hoje, ate]);
   return { dias, total: dias.reduce((n, d) => n + d.eventos.length, 0), carregando: tarefas.isLoading || documentos.isLoading, erro: tarefas.isError || documentos.isError };
 }

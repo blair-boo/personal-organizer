@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAbasDoGrupo } from './AbasEdicao';
-import { IndicadorAtrasadas, IndicadorConexao, IndicadorGatosVencidos, IndicadorPendentes } from './Avisos';
+import { IndicadorAtrasadas, IndicadorConexao, IndicadorGatosVencidos, IndicadorIptuVencido, IndicadorPendentes } from './Avisos';
 import { IconeFuncao, IconeUso } from './IconeUso';
 import { ModalBase } from './ModalBase';
 import { useAvisos } from '../hooks/useAvisos';
@@ -47,6 +47,7 @@ export function CabecalhoMovel() {
           <IndicadorPendentes />
           <IndicadorAtrasadas />
           <IndicadorGatosVencidos />
+          <IndicadorIptuVencido />
           {avisos.total === 0 && <p className="hierarquia-vazio">Nenhum aviso agora.</p>}
           <IndicadorConexao />
         </div>

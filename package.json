@@ -25,10 +25,12 @@
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.18.1",
     "recharts": "^2.15.4",
+    "tesseract.js": "^7.0.0",
     "write-excel-file": "^4.1.1",
     "zxing-wasm": "^3.1.7"
   },
   "devDependencies": {
+    "@tesseract.js-data/por": "^1.0.0",
     "@types/node": "^24.13.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
