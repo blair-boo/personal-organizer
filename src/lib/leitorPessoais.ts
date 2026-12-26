@@ -76,6 +76,8 @@ const passada = (hoje: string) => (texto: string) => {
   const data = dataNoTexto(texto);
   return data && data <= hoje ? data : null;
 };
+/** Campo impresso sem dado: "Não informado", "Não consta". */
+const naoTem = (texto: string) => /^NAO (INFORMAD|CONSTA|POSSUI|HA\b|SE APLICA)/.test(semAcento(texto).trim());
 const lugar = (texto: string) => municipioComUf(texto) ?? nomeDePessoa(texto, 1);
 
 /** Nomes dos pais: cada linha é um nome; nome comprido pode quebrar em duas linhas. */
@@ -124,7 +126,7 @@ function lerCin(f: Folha): Leitura {
   return {
     valores: {
       Nome: valorDe(r, 'nome', nomeDePessoa, 2) ?? (f.mrz && nomeProprio(f.mrz.nome)),
-      'Nome social': valorDe(r, 'social', nomeDePessoa, 2),
+      'Nome social': valorDe(r, 'social', (t) => (naoTem(t) ? null : nomeDePessoa(t)), 2),
       'Número (CPF)': cpfDe(f.texto) ?? cpfDe(f.mrz?.opcional ?? ''),
       Sexo: sexoDaMrz(f.mrz) ?? valorDe(r, 'sexo', sexoNoTexto),
       'Data de nascimento': f.mrz?.nascimento ?? valorDe(r, 'nascimento', passada(f.hoje)),
@@ -150,7 +152,7 @@ function lerCnh(f: Folha): Leitura {
     identidade: ['Doc. identidade / órg. emissor / UF', 'Doc identidade org emissor UF', 'Doc. identidade'],
     cpf: ['4d CPF', 'CPF'],
     registro: ['Nº registro', 'N registro', '5 Nº registro', 'No registro', 'Registro'],
-    categoria: ['Cat. hab.', 'Cat hab', '9 Cat hab', 'Categoria'],
+    categoria: ['Cat.hab.', 'Cat. hab.', 'Cat hab', '9 Cat hab', 'Categoria'],
     outros: ['Nacionalidade', 'Permissão', 'Assinatura do portador', 'Assinatura do emissor'],
     filiacao: ['Filiação'],
     observacoes: ['Observações', '12 Observações'],
@@ -170,7 +172,7 @@ function lerCnh(f: Folha): Leitura {
       // A emissão nunca pode ser a data da 1ª habilitação lida no lugar errado.
       Emissão: emissao && (!primeira || emissao >= primeira) && (!validade || emissao < validade) ? emissao : null,
       Local: valorDe(r, 'local', municipioComUf),
-      Observações: valorDe(r, 'observacoes', (t) => textoLivre(t), 3),
+      Observações: valorDe(r, 'observacoes', (t) => (/[A-Z]|\p{L}{4}/u.test(t) ? textoLivre(t, 1) : null), 3),
     },
     validade: validade && (!emissao || validade > emissao) ? validade : null,
   };
@@ -188,7 +190,8 @@ function lerPid(f: Folha): Leitura {
     cidade: ['Cidade/UF / At', 'Cidade / UF / At', 'Cidade/UF/At', 'Local'],
     uf: ['UF'],
     data: ['Data / Date', 'Data de Emissão', 'Data/Date'],
-    restricoes: ['Restrições de utilização', 'Conditions restrictives d’utilisation', "Conditions restrictives d'utilisation"],
+    restricoes: ['Restrições de utilização'],
+    outros: ['Conditions restrictives d’utilisation', "Conditions restrictives d'utilisation"],
   });
   const emissao = valorDe(r, 'data', passada(f.hoje));
   const validade = valorDe(r, 'validade', dataNoTexto);
@@ -196,11 +199,12 @@ function lerPid(f: Folha): Leitura {
   const uf = valorDe(r, 'uf', (x) => /^([A-Z]{2})$/.exec(x)?.[1] ?? null);
   return {
     valores: {
-      Número: valorDe(r, 'numero', (x) => /^(\d{7,12})$/.exec(x.replace(/[ .]/g, ''))?.[1] ?? null),
-      'Emitida por': valorDe(r, 'emitida', (x) => (/\p{L}{3}/u.test(x) ? textoLivre(x) : null)),
+      Número: valorDe(r, 'numero', (x) => /^(\d{7,12})(?!\d)/.exec(x.replace(/[ .]/g, ''))?.[1] ?? null),
+      'Emitida por': valorDe(r, 'emitida', (x) => (/\p{L}{3}/u.test(x) ? textoLivre(x.replace(/ [A-E]$/, '')) : null)),
       'Cidade e UF': cidade && uf && !cidade.includes('/') ? `${cidade} / ${uf}` : cidade,
       Emissão: emissao && (!validade || emissao < validade) ? emissao : null,
       'Número da CNH': valorDe(r, 'cnh', (x) => digitosConferidos(x, 11, cnhValida), 2),
+      Restrições: valorDe(r, 'restricoes', (x) => /^([A-Z](?:[ ,;/]+[A-Z])*)$/.exec(x)?.[1] ?? null),
     },
     validade: validade && (!emissao || validade > emissao) ? validade : null,
   };
@@ -224,7 +228,7 @@ function lerPassaporte(f: Folha): Leitura {
   return {
     valores: {
       // Número e validade só da faixa de leitura mecânica, que tem dígitos para conferir.
-      Número: mrz?.numero ?? null,
+      Número: mrz?.numero || null,
       Tipo: mrz ? 'P' : null,
       'País emissor': mrz ? (PAISES[mrz.pais] ?? mrz.pais) : null,
       Naturalidade: valorDe(r, 'naturalidade', lugar),
@@ -249,7 +253,8 @@ function lerTitulo(f: Folha): Leitura {
     codigo: ['Código de validação'],
     outros: ['Juiz eleitoral', 'D.V.', 'Polegar direito', 'Assinatura'],
   });
-  const curto = (maximo: number) => (t: string) => new RegExp(`^(\\d{1,${maximo}})(?!\\d)`).exec(comoNumero(t.split(' ')[0]))?.[1] ?? null;
+  // Zona sai sempre com 3 algarismos e seção com 4: menos que isso é leitura errada.
+  const curto = (tamanho: number) => (t: string) => new RegExp(`^(\\d{${tamanho}})(?![\\d/.-])`).exec(comoNumero(t.split(' ')[0]))?.[1] ?? null;
   const nascimento = valorDe(r, 'nascimento', passada(f.hoje));
   const emissao = valorDe(r, 'emissao', passada(f.hoje));
   return {
@@ -322,7 +327,7 @@ function lerCertidaoNascimento(f: Folha): Leitura {
   });
   const nascimento = valorDe(r, 'nascimento', passada(f.hoje), 2) ?? dataEmCaixas(r, 'nascimento');
   const registro = valorDe(r, 'registro', passada(f.hoje), 2);
-  const gemeos = valorDe(r, 'nomeGemeo', (t) => nomeDePessoa(t.replace(/[\d.]+/g, '')), 2);
+  const gemeos = valorDe(r, 'nomeGemeo', (t) => (naoTem(t) ? null : nomeDePessoa(t.replace(/[\d.]+/g, ''))), 2);
   return {
     valores: {
       Matrícula: matriculaNoTexto(f.texto),
@@ -330,7 +335,7 @@ function lerCertidaoNascimento(f: Folha): Leitura {
       'Data de nascimento': nascimento,
       'Hora de nascimento': valorDe(r, 'hora', (t) => /^(\d{1,2}) ?(?::|H|h) ?(\d{2})/.exec(t)?.slice(1, 3).join(':') ?? null),
       Naturalidade: valorDe(r, 'municipio', municipioComUf),
-      'Local de nascimento': valorDe(r, 'local', (t) => (/\p{L}{3}/u.test(t) ? textoLivre(nomeProprio(t)) : null)),
+      'Local de nascimento': valorDe(r, 'local', (t) => (/\p{L}{3}/u.test(t) ? textoLivre(nomeProprio(t.replace(/ (?:FEMININO|MASCULINO)$/, ''))) : null)),
       'Município de registro': valorDe(r, 'registroEm', municipioComUf),
       Sexo: valorDe(r, 'sexo', sexoNoTexto),
       Filiação: filiacao(r),
@@ -339,7 +344,7 @@ function lerCertidaoNascimento(f: Folha): Leitura {
       'Data do registro': registro && (!nascimento || registro >= nascimento) ? registro : null,
       'Número da DNV': valorDe(r, 'dnv', (t) => /^(\d[\d.-]{6,16}\d)/.exec(t.replace(/ /g, ''))?.[1] ?? null),
       Averbações: linhasDe(r, 'averbacoes', 8).join(' ') || null,
-      Cartório: valorDe(r, 'cartorio', (t) => (/\p{L}{3}/u.test(t) ? textoLivre(t) : null)),
+      Cartório: valorDe(r, 'cartorio', (t) => (/\p{L}{3}/u.test(t) && !/CONTEUDO DA CERTIDAO/.test(semAcento(t)) ? textoLivre(t) : null)),
       'Data de emissão da certidão': emissaoDaCertidao(r, f, [nascimento, registro]),
       'Código validador': valorDe(r, 'validador', (t) => /^([A-Z0-9][A-Z0-9.-]{7,50})/i.exec(t)?.[1] ?? null),
     },
@@ -376,7 +381,7 @@ function lerCertidaoCasamento(f: Folha): Leitura {
       'Regime de bens': valorDe(r, 'regime', (t) => (/COMUNHAO|SEPARACAO|PARTICIPACAO|DOTAL|MISTO/.test(semAcento(t)) ? textoLivre(nomeProprio(t)) : null)),
       'Nome que cada um passou a usar': linhasDe(r, 'usar', 3).map((l) => (/\p{L}{3}/u.test(l) ? nomeProprio(l) : '')).filter(Boolean).join('; ') || null,
       Averbações: linhasDe(r, 'averbacoes', 8).join(' ') || null,
-      Cartório: valorDe(r, 'cartorio', (t) => (/\p{L}{3}/u.test(t) ? textoLivre(t) : null)),
+      Cartório: valorDe(r, 'cartorio', (t) => (/\p{L}{3}/u.test(t) && !/CONTEUDO DA CERTIDAO/.test(semAcento(t)) ? textoLivre(t) : null)),
       'Data de emissão da certidão': emissaoDaCertidao(r, f, [casamento, registro]),
     },
   };
@@ -597,21 +602,25 @@ export function lerVisto(lido: ArquivoLido, hoje: string): VistoLido {
   const validade = mrz?.validade ?? valorDe(r, 'validade', dataNoTexto);
   const emissao = valorDe(r, 'emissao', passada(hoje));
   const semEspaco = (padrao: RegExp) => (t: string) => padrao.exec(t.replace(/ /g, ''))?.[1] ?? null;
+  // No visto americano a faixa do pé traz o número do passaporte; o do visto vem sozinho, impresso em vermelho.
+  const passaporte = valorDe(r, 'passaporte', (t) => /^([A-Z]{2} ?\d{6}|[A-Z] ?\d{7,8}|\d{8,9})(?!\d)/.exec(t)?.[1].replace(' ', '') ?? null) ?? (mrz?.pais === 'USA' ? mrz.numero || null : null);
+  const soltos = new Set(f.linhas.map((l) => l.texto.replace(/ /g, '')).filter((t) => /^[A-Z]?\d{8}$/.test(t) && t !== passaporte));
+  const numeroSolto = soltos.size === 1 ? [...soltos][0] : null;
   return {
-    pais: mrz ? (PAISES[mrz.pais] ?? null) : /UNITED STATES OF AMERICA/.test(semAcento(f.texto)) ? 'Estados Unidos' : null,
+    pais: mrz ? (PAISES[mrz.pais] ?? mrz.pais) : /UNITED STATES OF AMERICA/.test(semAcento(f.texto)) ? 'Estados Unidos' : null,
     tipo: valorDe(r, 'tipo', (t) => {
       const partes = t.toUpperCase().match(/[A-Z]{1,2}-?\d?(?:\/[A-Z]{1,2}-?\d)?/g);
       // No visto americano, o "R" (regular) vem antes da classe.
       return partes ? (partes.length > 1 && partes[0] === 'R' ? partes[1] : partes[0]) : null;
     }),
-    numero: mrz?.numero ?? valorDe(r, 'numero', semEspaco(/^([A-Z]{0,2}\d{6,10})/)),
+    numero: valorDe(r, 'numero', semEspaco(/^([A-Z]{0,2}\d{6,10})/)) ?? numeroSolto ?? (mrz && mrz.numero !== passaporte ? mrz.numero || null : null),
     numero_controle: valorDe(r, 'controle', semEspaco(/^(\d{8,16})/)),
     posto_emissor: valorDe(r, 'posto', (t) => nomeDePessoa(t, 1)),
     entradas: valorDe(r, 'entradas', (t): EntradasVisto | null => {
       const entradas = semAcento(t).trim();
       return /^M/.test(entradas) ? 'multiplas' : /^(S|1|01|ONE|UNI|SINGLE)\b/.test(entradas) ? 'unica' : /^(2|02|TWO|DOUBLE|DUAS)\b/.test(entradas) ? 'duas' : null;
     }),
-    passaporte_numero: valorDe(r, 'passaporte', semEspaco(/^([A-Z]{1,2}\d{6,8}|\d{8,9})/)),
+    passaporte_numero: passaporte,
     emissao: emissao && (!validade || emissao < validade) && emissao !== mrz?.nascimento ? emissao : null,
     validade: validade && (!emissao || validade > emissao) ? validade : null,
     anotacoes: valorDe(r, 'anotacao', (t) => (/\p{L}{4}/u.test(t) && !t.includes('<<') ? textoLivre(t) : null)),

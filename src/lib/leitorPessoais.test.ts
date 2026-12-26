@@ -249,3 +249,33 @@ N1234567<7BRA9001158F3108055B1<<<<<<<<<<<<<<
     expect(vistoTemDados(lerVisto(folha('uma foto qualquer'), HOJE))).toBe(false);
   });
 });
+
+describe('Colunas vizinhas e campos sem dado', () => {
+  it('título impresso: o texto da coluna da esquerda não vira filiação nem zona', () => {
+    const { valores } = ler('titulo_eleitor', `
+                                                  FILIAÇÃO
+REPÚBLICA DE EXEMPLO                              MARIA EXEMPLO DA SILVA
+                                                  JOAO EXEMPLO DA SILVA
+                                                  ZONA         SEÇÃO
+15/01/1990                                        55           0123
+`);
+    expect(valores).toMatchObject({ Filiação: 'Maria Exemplo da Silva e Joao Exemplo da Silva', Seção: '0123' });
+    expect(valores.Zona).toBeUndefined();
+  });
+
+  it('"Não informado" e "Não consta" não são nomes', () => {
+    expect(ler('cin', 'Nome Social / Social Name\nNÃO INFORMADO').valores['Nome social']).toBeUndefined();
+    expect(ler('certidao_nascimento', 'GÊMEO          NOME E MATRÍCULA DO(S) GÊMEO(S)\nNÃO            NÃO CONSTA').valores.Gêmeos).toBe('Não');
+  });
+
+  it('visto: o número do passaporte na faixa do pé não vira número do visto', () => {
+    const visto = lerVisto(folha(`
+Passport Number          Expiration Date
+FX123456                 09FEB2030
+A00000012
+VNUSASILVA<<ANA<BEATRIZ<<<<<<<<<<<<<<<<<<<<<
+FX123456<5BRA9001158F3002094<<<<<<<<<<<<<<<<
+`), HOJE);
+    expect(visto).toMatchObject({ numero: 'A00000012', passaporte_numero: 'FX123456' });
+  });
+});

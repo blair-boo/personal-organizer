@@ -128,7 +128,11 @@ describe('lerMrz', () => {
     expect(lerMrz(['IDBRA1234567897<<<<<<<<<<<<<<<', '9OO1158F3605200BRA<<<<<<<<<<<2', 'SILVA<<ANA<BEATRIZ<<<<<<<<<<<<'], HOJE)).toMatchObject({ tipo: 'identidade', nascimento: '1990-01-15', validade: '2036-05-20' });
   });
 
-  it('não devolve nada se um dígito não confere', () => {
-    expect(lerMrz(['P<BRASILVA<<ANA<BEATRIZ<<<<<<<<<<<<<<<<<<<<<', 'FX123457<5BRA9001158F3411193<<<<<<<<<<<<<<02'], HOJE)).toBeNull();
+  it('se só o número não confere, ficam as datas e o número vazio', () => {
+    expect(lerMrz(['P<BRASILVA<<ANA<BEATRIZ<<<<<<<<<<<<<<<<<<<<<', 'FX123457<5BRA9001158F3411193<<<<<<<<<<<<<<02'], HOJE)).toMatchObject({ numero: '', nascimento: '1990-01-15', validade: '2034-11-19' });
+  });
+
+  it('não devolve nada se uma data não confere', () => {
+    expect(lerMrz(['P<BRASILVA<<ANA<BEATRIZ<<<<<<<<<<<<<<<<<<<<<', 'FX123456<5BRA9001158F3411194<<<<<<<<<<<<<<02'], HOJE)).toBeNull();
   });
 });

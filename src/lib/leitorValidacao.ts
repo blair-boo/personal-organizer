@@ -273,6 +273,7 @@ export function completarLinhas<L extends { nome: string; conteudo: string; lido
 export interface Mrz {
   tipo: 'identidade' | 'passaporte' | 'visto';
   pais: string;
+  /** Vazio quando não foi possível conferir. */
   numero: string;
   nome: string;
   nascimento: string | null;
@@ -314,6 +315,24 @@ export function lerMrz(linhas: string[], hoje: string): Mrz | null {
   for (let i = 0; i < limpas.length; i++) {
     const mrz = lerTd1(limpas, i, hoje) ?? lerDuasLinhas(limpas, i, hoje);
     if (mrz) return mrz;
+  }
+  return lerPelasDatas(limpas, hoje);
+}
+
+/**
+ * Na foto, zeros seguidos do número do passaporte às vezes se juntam e a segunda linha perde as colunas. As datas ainda
+ * podem ser conferidas (cada uma tem o seu dígito, com o sexo no meio); o número fica em branco.
+ */
+function lerPelasDatas(linhas: string[], hoje: string): Mrz | null {
+  const primeira = linhas.map((l) => /^([PV])[A-Z<]([A-Z]{3})([A-Z]+(?:<[A-Z]+)*<<[A-Z].*)$/.exec(l)).find((m) => m);
+  if (!primeira) return null;
+  for (const linha of linhas) {
+    const datas = /(\d{6})(\d)([MF])(\d{6})(\d).?<{3}/.exec(linha);
+    if (!datas || !confereMrz(datas[1], datas[2]) || !confereMrz(datas[4], datas[5])) continue;
+    const nascimento = dataDaMrz(datas[1], hoje, true);
+    const validade = dataDaMrz(datas[4], hoje, false);
+    if (!nascimento || !validade) continue;
+    return { tipo: primeira[1] === 'P' ? 'passaporte' : 'visto', pais: primeira[2], numero: '', nome: nomeDaMrz(primeira[3]), nascimento, sexo: datas[3] === 'F' ? 'F' : 'M', validade, opcional: '' };
   }
   return null;
 }

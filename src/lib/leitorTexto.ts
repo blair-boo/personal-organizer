@@ -178,6 +178,12 @@ function textoADireita({ linhas, achados }: TextoRotulado, r: RotuloAchado): str
   return juntar(linhas[r.linha].palavras.slice(r.ate, proximo?.de));
 }
 
+/** Tira o texto de outra coluna: o que termina bem antes do rótulo, separado do valor por um espaço grande. */
+function semVizinhoDaEsquerda(palavras: Palavra[], x: number, espaco: number): Palavra[] {
+  const corte = palavras.findLastIndex((p, i) => p.fim < x && (palavras[i + 1]?.x ?? x) - p.fim > espaco);
+  return palavras.slice(corte + 1);
+}
+
 /** Linhas embaixo do rótulo, só com o que está na coluna dele (do rótulo até o próximo à direita). */
 function textosAbaixo({ linhas, achados }: TextoRotulado, r: RotuloAchado, quantas: number): string[] {
   const base = linhas[r.linha];
@@ -194,7 +200,7 @@ function textosAbaixo({ linhas, achados }: TextoRotulado, r: RotuloAchado, quant
     // Outro rótulo na mesma coluna encerra o valor; o que vier antes dele na linha ainda é do campo.
     const rotulo = achados.filter((a) => a.linha === i && a.x < limite && a.fim > (primeiro ? r.x - base.altura * 2 : inicio)).sort((a, b) => a.x - b.x)[0];
     const ate = Math.min(limite - base.altura * 0.3, rotulo ? rotulo.x - 0.01 : Infinity);
-    const naColuna = linha.palavras.filter((p) => (p.x + p.fim) / 2 > inicio && p.x < ate);
+    const naColuna = semVizinhoDaEsquerda(linha.palavras.filter((p) => (p.x + p.fim) / 2 > inicio && p.x < ate), r.x, base.altura * 3);
     if (naColuna.length === 0) {
       if (rotulo) break;
       continue;
@@ -252,7 +258,8 @@ export function nomeProprio(texto: string): string {
     .join(' ');
 }
 
-const UFS = 'AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO';
+// PO é a UF fictícia dos documentos de teste do projeto.
+const UFS = 'AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PO|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO';
 
 /** "SAO PAULO - SP", "São Paulo/SP" e "SAO PAULO, SP" viram "São Paulo / SP" (sem inventar acento). */
 export function municipioComUf(texto: string): string | null {

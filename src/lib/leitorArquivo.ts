@@ -1,5 +1,6 @@
 import type { Worker } from 'tesseract.js';
-import { ERRO_LEITOR_NAO_BAIXADO, type ArquivoLido, type Trecho } from './leitorTexto';
+import { ERRO_LEITOR_NAO_BAIXADO, montarLinhas, type ArquivoLido, type Trecho } from './leitorTexto';
+import { lerMrz, semAcento } from './leitorValidacao';
 import { carregarPdfjs } from './pdfTexto';
 
 /**
@@ -14,6 +15,8 @@ const MAXIMO_PAGINAS_IMAGEM = 4;
 const LADO_IDEAL = 2400;
 const AUMENTO_MAXIMO = 2.5;
 const CONFIANCA_MINIMA = 25;
+/** Palavra que só a segunda leitura achou precisa de mais certeza para entrar. */
+const CONFIANCA_DO_COMPLEMENTO = 60;
 /** Inclinação (cerca de meio grau) a partir da qual vale ler a foto de novo, já reta. */
 const QUEDA_PARA_ENDIREITAR = 0.01;
 
@@ -95,6 +98,68 @@ function endireitar(tela: HTMLCanvasElement, queda: number): HTMLCanvasElement {
   return reta;
 }
 
+type LinhaReconhecida = Awaited<ReturnType<typeof reconhecerLinhas>>[number];
+
+function trechosDasLinhas(linhas: LinhaReconhecida[], queda: number, pagina: number, confianca: number): Trecho[] {
+  return linhas.flatMap((linha) => {
+    // Foto torta: tudo é medido pela linha de base, já endireitada, senão campos lado a lado viram linhas diferentes.
+    const base = linha.baseline.y0 - queda * linha.baseline.x0;
+    const altura = Math.max(1, linha.bbox.y1 - linha.bbox.y0 - Math.abs(queda) * (linha.bbox.x1 - linha.bbox.x0));
+    return linha.words
+      .filter((palavra) => palavra.confidence >= confianca && palavra.text.trim())
+      .map(({ text, bbox }) => ({ texto: text, x: bbox.x0, y: base - altura, largura: bbox.x1 - bbox.x0, altura, pagina }));
+  });
+}
+
+const seCruzam = (a: Trecho, b: Trecho) => a.x < b.x + b.largura && b.x < a.x + a.largura && a.y < b.y + b.altura && b.y < a.y + a.altura;
+
+/**
+ * Segunda leitura, no modo de página inteira: acha campos curtos dentro de caixinhas (zona, seção, categoria) que o
+ * modo de texto espalhado pula. Só entra onde a primeira não leu nada.
+ */
+async function completarLeitura(reconhecedor: Worker, tela: HTMLCanvasElement, trechos: Trecho[], queda: number, pagina: number): Promise<Trecho[]> {
+  const { PSM } = await import('tesseract.js');
+  await reconhecedor.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+  const outros = trechosDasLinhas(await reconhecerLinhas(reconhecedor, tela), queda, pagina, CONFIANCA_DO_COMPLEMENTO);
+  await reconhecedor.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+  return [...trechos, ...outros.filter((o) => /[\p{L}\d]/u.test(o.texto) && !trechos.some((t) => seCruzam(o, t)))];
+}
+
+/** Lê de novo só a faixa de letras e "<" do pé do documento, quando a leitura geral não acertou os dígitos dela. */
+async function relerFaixa(reconhecedor: Worker, tela: HTMLCanvasElement, trechos: Trecho[], pagina: number): Promise<Trecho[]> {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const faixaDe = (partes: Trecho[]) => lerMrz(montarLinhas(partes).map((l) => l.texto), hoje);
+  const texto = semAcento(trechos.map((t) => t.texto).join(' '));
+  if (!/PASSAPORTE|PASSPORT|VISA\b|<</.test(texto) || faixaDe(trechos)?.numero) return trechos;
+  const comSetas = trechos.filter((t) => t.texto.includes('<<'));
+  const altura = Math.max(0, ...comSetas.map((t) => t.altura));
+  const topo = Math.max(0, Math.floor(comSetas.length > 0 ? Math.min(...comSetas.map((t) => t.y)) - altura * 1.5 : tela.height * 0.65));
+  const fundo = Math.min(tela.height, Math.ceil(comSetas.length > 0 ? Math.max(...comSetas.map((t) => t.y)) + altura * 5 : tela.height));
+  // Recorte em outra tela: com o recorte do próprio Tesseract as linhas compridas saem ilegíveis.
+  const faixaDaTela = document.createElement('canvas');
+  faixaDaTela.width = tela.width;
+  faixaDaTela.height = fundo - topo;
+  faixaDaTela.getContext('2d')?.drawImage(tela, 0, -topo);
+  const { PSM } = await import('tesseract.js');
+  const ler = async (caracteres: string) => {
+    await reconhecedor.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK, tessedit_char_whitelist: caracteres });
+    const linhas = await reconhecerLinhas(reconhecedor, faixaDaTela);
+    return trechosDasLinhas(linhas, 0, pagina, 0)
+      .filter((t) => t.texto.includes('<'))
+      .map((t) => ({ ...t, y: t.y + topo }));
+  };
+  try {
+    const faixa = await ler('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<');
+    const semAntiga = trechos.filter((t) => !faixa.some((s) => seCruzam(s, t)));
+    if (faixaDe(faixa)?.numero) return [...semAntiga, ...faixa];
+    // Só com algarismos, letra parecida (S, O, I) não atrapalha as datas. Vai para depois do fim da página.
+    const datas = (await ler('0123456789MF<')).map((t) => ({ ...t, y: t.y + tela.height * 2 }));
+    return faixaDe([...faixa, ...datas]) ? [...semAntiga, ...faixa, ...datas] : trechos;
+  } finally {
+    await reconhecedor.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT, tessedit_char_whitelist: '' });
+  }
+}
+
 async function reconhecerLinhas(reconhecedor: Worker, tela: HTMLCanvasElement) {
   const { data } = await reconhecedor.recognize(tela, {}, { blocks: true, text: false });
   return (data.blocks ?? []).flatMap((bloco) => bloco.paragraphs.flatMap((paragrafo) => paragrafo.lines));
@@ -107,19 +172,15 @@ async function lerImagem(reconhecedor: Worker, tela: HTMLCanvasElement, pagina: 
   const codigos = pincel ? await lerCodigosDoDocumento(pincel.getImageData(0, 0, tela.width, tela.height)).catch(() => []) : [];
   let linhas = await reconhecerLinhas(reconhecedor, tela);
   let queda = inclinacao(linhas.map((l) => l.baseline));
+  let folha = tela;
   if (Math.abs(queda) > QUEDA_PARA_ENDIREITAR) {
     // Linhas compridas e juntas (o código do pé do passaporte) se misturam na foto torta: endireita e lê de novo.
-    linhas = await reconhecerLinhas(reconhecedor, endireitar(tela, queda));
+    folha = endireitar(tela, queda);
+    linhas = await reconhecerLinhas(reconhecedor, folha);
     queda = inclinacao(linhas.map((l) => l.baseline));
   }
-  const trechos: Trecho[] = linhas.flatMap((linha) => {
-    // Foto torta: tudo é medido pela linha de base, já endireitada, senão campos lado a lado viram linhas diferentes.
-    const base = linha.baseline.y0 - queda * linha.baseline.x0;
-    const altura = Math.max(1, linha.bbox.y1 - linha.bbox.y0 - Math.abs(queda) * (linha.bbox.x1 - linha.bbox.x0));
-    return linha.words
-      .filter((palavra) => palavra.confidence >= CONFIANCA_MINIMA && palavra.text.trim())
-      .map(({ text, bbox }) => ({ texto: text, x: bbox.x0, y: base - altura, largura: bbox.x1 - bbox.x0, altura, pagina }));
-  });
+  const completos = await completarLeitura(reconhecedor, folha, trechosDasLinhas(linhas, queda, pagina, CONFIANCA_MINIMA), queda, pagina);
+  const trechos = await relerFaixa(reconhecedor, folha, completos, pagina);
   return { trechos, codigos };
 }
 
