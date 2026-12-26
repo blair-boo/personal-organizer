@@ -112,7 +112,17 @@ Apartamento, Documentos e Storage abrem sem internet, anexos incluídos. Finanç
 - **Sessão:** o token de acesso vence em ~1 h; sem internet ele não renova. O app mantém você logado com a sessão guardada (`src/auth/sessaoGuardada.ts`) e renova quando a internet volta.
 - **Settings → App:** verificar atualização do app, sincronizar, Recarregar tudo (apaga os arquivos guardados e baixa tudo de novo), Apagar dados offline e Esvaziar cache (nunca apaga os dados offline e é recusado sem internet, para o app continuar abrindo).
 - **Privacidade:** os dados guardados incluem os documentos, sem criptografia, no armazenamento do próprio navegador. Sair da conta apaga tudo (dados, arquivos e caches antigos). O service worker não guarda mais respostas da API nem arquivos privados.
+- **Login encerrado de fora:** se o aparelho foi deslogado à distância ou o login venceu, os dados guardados são apagados na próxima vez que o app abrir com internet (ver "Aparelhos e login lembrado").
 - **Se mudar o formato de uma consulta guardada:** aumente `VERSAO_DO_CACHE` em `persistencia.ts`; o que estava guardado é descartado.
+
+## Aparelhos e login lembrado
+
+Em **Settings → App** cada login vê os aparelhos em que está aberto, dá nome ao que está usando, desloga ou esquece os outros. **Sair** encerra só o aparelho em uso.
+
+- **Lembrar deste aparelho** (tela do código, já marcado): o login vale 90 dias, contados de quando a senha foi digitada. Desmarcado, a sessão fica no `sessionStorage` (termina ao fechar o app) e nada é guardado para uso offline (`src/lib/loginDoAparelho.ts`).
+- **Quem decide é o banco** (migration `0042_aparelhos.sql`): `mfa_ok()`, usada pela policy `exige_mfa` de todas as tabelas, exige que a sessão do token ainda exista em `auth.sessions` e tenha menos de 90 dias. Deslogar vale na hora, sem esperar o token vencer.
+- **Apagar os dados à distância:** o aparelho chama `registrar_aparelho` ao abrir, ao voltar para o app, quando a internet volta e a cada 5 min (`conferirLogin`, em `src/auth/AuthContext.tsx`). Se o login não vale mais, apaga dados, arquivos e alterações pendentes, volta para a tela de entrada e avisa o servidor, e a lista mostra quando foi. Aparelho desligado ou sem internet só é apagado quando voltar a abrir o app com internet.
+- **Login vencido:** apaga os dados guardados, mas mantém as alterações ainda não enviadas até a mesma pessoa entrar de novo.
 
 ## Storage (caixas com etiqueta)
 

@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import { APP_NAME } from '../config';
 
 export function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, avisoDeSaida } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +23,11 @@ export function LoginPage() {
       <form className="login-form" onSubmit={handleSubmit}>
         <h1>{APP_NAME}</h1>
         <p className="login-subtitle">Entre com seu email e senha</p>
+        {avisoDeSaida && (
+          <p className="login-aviso" role="status">
+            {avisoDeSaida}
+          </p>
+        )}
         <label>
           Email
           <input

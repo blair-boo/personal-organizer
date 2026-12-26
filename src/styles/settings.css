@@ -587,3 +587,52 @@
   flex: 1;
   max-width: 220px;
 }
+
+/* Settings > App: aparelhos em que o login está aberto */
+.aparelhos-lista {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aparelho-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+}
+
+.aparelho-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aparelho-topo strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aparelho-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.aparelho-situacao {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+}

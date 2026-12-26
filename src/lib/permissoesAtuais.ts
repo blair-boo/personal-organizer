@@ -28,10 +28,13 @@ export function motivoRecusaDeGravacao(caminho: string, base: string): string | 
 /**
  * Cache de gravações que recusa, antes de qualquer outra coisa, a feita numa aba sem permissão de editar.
  * Roda para todas as gravações, inclusive as que têm o próprio `onMutate` (as que funcionam offline).
+ * Fica de fora o que é da própria conta (`meta: { daPropriaConta: true }`): deslogar um aparelho seu não
+ * depende de poder editar a aba.
  */
 export function criarMutationCachePermissoes(caminhoAtual: () => string, base: string): MutationCache {
   return new MutationCache({
-    onMutate: () => {
+    onMutate: (_dados, mutacao) => {
+      if (mutacao.meta?.daPropriaConta) return;
       const motivo = motivoRecusaDeGravacao(caminhoAtual(), base);
       if (motivo) throw new Error(motivo);
     },

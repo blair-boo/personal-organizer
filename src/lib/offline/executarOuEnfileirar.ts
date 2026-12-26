@@ -1,5 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { aplicarAtualizarExecucao, aplicarAtualizarLinha, aplicarDefinirAdiamento, aplicarDefinirClassificacoes, aplicarDefinirPessoasExecucao, aplicarEdicaoStorage, aplicarExcluirExecucao, aplicarExcluirLinhas, aplicarInserirExecucao, aplicarInserirLinha, aplicarSubstituirConjunto, aplicarSalvarCaixa, type EstadoManutencao, type EstadoStorage } from './aplicarLocal';
+import { MENSAGEM_SEM_CONEXAO } from '../erros';
+import { loginTemporario } from '../loginDoAparelho';
 import { executarOperacao } from './executores';
 import { contarFila, enfileirar, pedirEnvioDaFila, type TipoOperacao } from './fila';
 import { guardarArquivo } from './arquivos';
@@ -136,6 +138,8 @@ export async function executarOuEnfileirar(qc: QueryClient, tipo: TipoOperacao, 
     await executarOperacao({ tipo, dados });
     return 'enviada';
   }
+  // Login não lembrado não guarda nada no aparelho: a alteração se perderia ao fechar o app.
+  if (loginTemporario() && !navigator.onLine) throw new Error(MENSAGEM_SEM_CONEXAO);
   aplicarNoCache(qc, tipo, dados);
   await guardarArquivoLocal(tipo, dados);
   await enfileirar(tipo, dados);

@@ -38,6 +38,36 @@
   margin: 0;
 }
 
+/* Por que o login terminou (deslogado à distância ou vencido) */
+.login-aviso {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.login-form .login-lembrar {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.login-lembrar input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+}
+
+.login-lembrar small {
+  display: block;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
 /* Cadastro do app autenticador (verificação em duas etapas): tela de entrada e Settings > Usuários */
 .mfa-cadastro {
   display: flex;

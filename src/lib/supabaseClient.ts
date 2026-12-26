@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { criarFetchComLimite } from './fetchComLimite';
+import { armazenamentoDaSessao } from './loginDoAparelho';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -23,4 +24,7 @@ function lerTipoDoLink(): 'invite' | 'recovery' | null {
 
 export const TIPO_DO_LINK_DE_ACESSO = lerTipoDoLink();
 
-export const supabase = createClient(url, anonKey, { global: { fetch: criarFetchComLimite() } });
+export const supabase = createClient(url, anonKey, {
+  global: { fetch: criarFetchComLimite() },
+  auth: { storage: armazenamentoDaSessao },
+});
