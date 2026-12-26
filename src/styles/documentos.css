@@ -1,4 +1,4 @@
-/* Aba Documentos: lista com busca/vassoura (igual Categorias), item expansível
+/* Aba Documentos: lista com busca e exclusão por seleção, item expansível
    mostrando os campos (tocar copia) e os anexos, e formulário de criação
    (Padrão A/B/C da skill padrao-ps). Documentos Pessoais usa o mesmo esqueleto
    de lista, mas com os campos do documento padrão além dos livres. */
@@ -161,6 +161,13 @@
 .documentos-item-renomeado .documentos-titulo-botao {
   font-style: italic;
   color: var(--accent);
+}
+
+.documentos-selecao {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
 }
 
 .documentos-btn-desfazer {
@@ -521,25 +528,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.pessoa-inicial {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.4em;
-  height: 1.4em;
-  border: 1px solid var(--accent-border);
-  border-radius: 50%;
-  font-size: 0.75em;
-  color: var(--text-h);
-}
-
-.documentos-icone-pessoa {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 12px;
 }
 
 /* Foto do gato: botão redondo, menu ao clicar, nome e idade ao lado */

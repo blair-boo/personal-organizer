@@ -201,7 +201,7 @@ export type PapelFamilia = 'parceiro' | 'filho' | 'pai_mae' | 'irmao' | 'outro';
 /** O que um login pode fazer: só ver, criar e editar sem excluir, ou editar tudo. */
 export type NivelAcessoDocumentos = 'ver' | 'criar' | 'editar';
 
-/** Uma pessoa da família (Settings > Família e Documentos > Pessoais), com ou sem login. */
+/** Uma pessoa da família (Settings > Usuários > Família e Documentos > Pessoais), com ou sem login. */
 export interface PessoaDocumentos {
   id: string;
   nome: string;

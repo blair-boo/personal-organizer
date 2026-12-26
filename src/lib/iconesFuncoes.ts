@@ -22,12 +22,13 @@ export type FuncaoIcone =
   | 'filtro_sem_icone'
   | 'favoritar'
   | 'favoritado'
-  | 'mais_abas';
+  | 'mais_abas'
+  | 'pessoa_padrao';
 
 export interface DefinicaoFuncao {
   chave: FuncaoIcone;
   rotulo: string;
-  /** Arquivo padrão na raiz do bucket `icones`; null = ainda sem arquivo (usa o substituto de IconesProvisorios.tsx). */
+  /** Arquivo padrão no bucket `icones` (caminho a partir da raiz); null = ainda sem arquivo (usa o substituto de IconesProvisorios.tsx). */
   arquivoPadrao: string | null;
 }
 
@@ -54,6 +55,7 @@ export const FUNCOES_ICONE: DefinicaoFuncao[] = [
   { chave: 'favoritar', rotulo: 'Favoritar (ainda não é favorito)', arquivoPadrao: null },
   { chave: 'favoritado', rotulo: 'Favorito (já é favorito)', arquivoPadrao: null },
   { chave: 'mais_abas', rotulo: 'Mais (barra de abas do celular)', arquivoPadrao: null },
+  { chave: 'pessoa_padrao', rotulo: 'Pessoa sem ícone', arquivoPadrao: 'em-uso/Simples__UI_Icon_UGC_Player_None.png' },
   { chave: 'filtro_sem_icone', rotulo: 'Filtro: lugares sem ícone', arquivoPadrao: 'PNG/UI_UGCCustomUI_Default.png' },
 ];
 

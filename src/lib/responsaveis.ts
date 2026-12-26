@@ -2,7 +2,7 @@ import type { PessoaDocumentos, ResponsavelTipo, TarefaManutencao } from '../typ
 
 /**
  * Responsáveis das tarefas: nenhum (atribuir depois), uma pessoa, ou quem participa das tarefas
- * (marcado em Settings > Família), que pode ser "qualquer um" deles ou todos "juntos".
+ * (marcado em Settings > Usuários > Família), que pode ser "qualquer um" deles ou todos "juntos".
  * `participantes` são os ids de quem participa.
  */
 

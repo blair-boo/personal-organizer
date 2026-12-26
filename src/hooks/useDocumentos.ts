@@ -52,44 +52,17 @@ export function useDocumentos(area: AreaDocumento, pessoaId?: string, gatoId?: s
 
 const ORDEM_DOCUMENTOS = { campo: 'ordem' };
 
-export function useRenomearDocumento(area: AreaDocumento, pessoaId?: string, gatoId?: string) {
-  const qc = useQueryClient();
-  const chave = queryKeyDocumentos(area, pessoaId, gatoId);
-  return useMutation({
-    onMutate: SEM_BLOQUEIO_OFFLINE,
-    mutationFn: ({ id, titulo }: { id: string; titulo: string }) => executarOuEnfileirar(qc, 'tabela.atualizar', { tabela: 'documentos', consultas: [chave], id, mudancas: { titulo } }),
-    onSuccess: aposGravar(qc, [chave]),
-  });
-}
-
-/** Persiste uma nova ordem (id -> índice) pra um conjunto de documentos. */
-export function useReordenarDocumentos(area: AreaDocumento, pessoaId?: string, gatoId?: string) {
-  const qc = useQueryClient();
-  const chave = queryKeyDocumentos(area, pessoaId, gatoId);
-  return useMutation({
-    onMutate: SEM_BLOQUEIO_OFFLINE,
-    mutationFn: async (ordens: { id: string; ordem: number }[]) => {
-      let resultado: 'enviada' | 'enfileirada' = 'enviada';
-      for (const { id, ordem } of ordens) {
-        resultado = await executarOuEnfileirar(qc, 'tabela.atualizar', { tabela: 'documentos', consultas: [chave], id, mudancas: { ordem }, ordenarPor: ORDEM_DOCUMENTOS });
-      }
-      return resultado;
-    },
-    onSuccess: aposGravar(qc, [chave]),
-  });
-}
-
 export function useExcluirDocumento(area: AreaDocumento, pessoaId?: string, gatoId?: string) {
   const qc = useQueryClient();
   const chave = queryKeyDocumentos(area, pessoaId, gatoId);
   return useMutation({
     onMutate: SEM_BLOQUEIO_OFFLINE,
     mutationFn: (id: string) => executarOuEnfileirar(qc, 'tabela.excluir', { tabela: 'documentos', consultas: [chave], ids: [id] }),
-    onSuccess: aposGravar(qc, [chave, CHAVE_PENDENCIAS]),
+    onSuccess: aposGravar(qc, [chave, CHAVE_PENDENCIAS, ['documentos_proximos_vencimentos']]),
   });
 }
 
-/** Pessoas da família (Settings > Família e Documentos > Pessoais), com ou sem login. */
+/** Pessoas da família (Settings > Usuários > Família e Documentos > Pessoais), com ou sem login. */
 export function useDocumentosPessoas() {
   return useQuery({
     queryKey: ['documentos_pessoas'],

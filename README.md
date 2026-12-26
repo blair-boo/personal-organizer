@@ -150,7 +150,7 @@ Em Apartamento > Tarefas (rota `/apartamento/tarefas`; a antiga `/apartamento/ma
 
 ## Editar sem internet
 
-Aceitam alterações sem internet: Storage (caixas, itens, observações, tags e fotos), Tarefas (criar, editar, excluir, cômodos, "Feita hoje", Histórico e Adiar/Pular), Itens e Projetos (dados e anexos), Gatos (cadastro, nascimento, ordem, vacinas, vermífugos, consultas, pesos, exames com arquivo e foto) e Documentos (criar, renomear, reordenar, excluir, dados do documento pessoal e anexos).
+Aceitam alterações sem internet: Storage (caixas, itens, observações, tags e fotos), Tarefas (criar, editar, excluir, cômodos, "Feita hoje", Histórico e Adiar/Pular), Itens e Projetos (dados e anexos), Gatos (cadastro, nascimento, ordem, vacinas, vermífugos, consultas, pesos, exames com arquivo e foto) e Documentos (criar, renomear, excluir, dados do documento pessoal e anexos).
 
 **Continuam exigindo internet:** Settings, alterações de Finanças (Finanças só abre para ler), importação, exportação para planilha e etiquetas de Storage fora do cache. Também funcionam offline, desde a segunda rodada da fase 2: excluir gato (apaga tudo dele, com os arquivos, ao enviar), criar pessoa com os documentos padrão, vistos, criar documento completo com anexos escolhidos sem internet, e salvar campos livres e locais de renovação.
 
@@ -164,11 +164,12 @@ Aceitam alterações sem internet: Storage (caixas, itens, observações, tags e
 
 ## Família, documentos padrão e vistos
 
-- **Família (Settings > Família):** uma só no app, com pessoas com ou sem login. O **papel** (Parceiro(a), Filho(a)...) é só um rótulo; o que cada login pode fazer é o **nível de acesso** (ver "Permissões no banco"). As regras da tela, em `src/lib/pessoasVisiveis.ts`, espelham as funções `nivel_*` da migration `0041`: mudou uma, mude a outra.
+- **Família (Settings > Usuários > Família):** uma só no app, com pessoas com ou sem login. O **papel** (Parceiro(a), Filho(a)...) é só um rótulo; o que cada login pode fazer é o **nível de acesso** (ver "Permissões no banco"). As regras da tela, em `src/lib/pessoasVisiveis.ts`, espelham as funções `nivel_*` da migration `0041`: mudou uma, mude a outra.
 - **Adicionar pessoa:** nome, papel e se usa o app; depois os documentos padrão, já marcados conforme o papel, para preencher um a um ou deixar para depois. Os documentos padrão e os campos de cada um ficam em `src/lib/documentosPadrao.ts`. Número, espelho e emissão são colunas de `documentos`; os outros campos são linhas de `documentos_campos` com o mesmo nome.
 - **Documentos em comum:** certidão de casamento, pactos e o que mais for de duas ou mais pessoas ficam em `documentos.participantes` (e `pessoa_id` vazio). Entraram no lugar do cadastro "Casal".
 - **Vistos:** ficam dentro do passaporte na tela, mas são da pessoa (`documentos_vistos`), então trocar o passaporte não os apaga. Cada um tem validade, aviso e anexo, e aparece no Hoje e no calendário.
-- **Campos:** tocar num campo copia o conteúdo. **Editar documento** libera todos os campos de uma vez e deixa excluir o anexo sem perder o que está preenchido. A vassoura fica para ordem, nome e exclusão.
+- **Campos:** tocar num campo copia o conteúdo. O ícone de editar, no fim do documento aberto, libera o nome e todos os campos de uma vez e deixa excluir o anexo sem perder o que está preenchido. A lixeira ao lado da busca mostra as caixas de seleção, e o salvar pergunta antes de excluir os marcados, com os arquivos deles.
+- **Excluir pessoa:** apaga documentos, vistos e arquivos dela. Se ela tem login, quem faz é a edge function `gerenciar-usuarios` (ação `excluir_pessoa`, só admin), porque nem o admin enxerga os documentos de quem tem login.
 - **Login:** `documentos_pessoas.usuario_id` liga a pessoa ao login dela. Ao ligar, os documentos passam a ser só dela; ao tirar, voltam a ser da família.
 
 ## Leitor de documentos
@@ -189,7 +190,7 @@ Aceitam alterações sem internet: Storage (caixas, itens, observações, tags e
 
 ## Responsáveis das tarefas
 
-- **Responsável da tarefa:** escolha única no formulário: Nenhuma, cada pessoa, ou **Qualquer um** / **Juntos** (de quem está marcado como "Participa das tarefas da casa" em Settings > Família). Filtro por pessoa (a tarefa dividida é de cada participante), "Sem responsável" e kanban "Por pessoa" (arrastar muda a atribuição). Lógica em `src/lib/responsaveis.ts`.
+- **Responsável da tarefa:** escolha única no formulário: Nenhuma, cada pessoa, ou **Qualquer um** / **Juntos** (de quem está marcado como "Participa das tarefas da casa" em Settings > Usuários > Família). Filtro por pessoa (a tarefa dividida é de cada participante), "Sem responsável" e kanban "Por pessoa" (arrastar muda a atribuição). Lógica em `src/lib/responsaveis.ts`.
 - **Feita hoje:** abre uma janela com **quem fez**. Já vem marcado: nas tarefas Juntos, todos os participantes; nas Qualquer um, quem está usando o app (se participar); numa pessoa, ela; sem responsável, quem está usando. Marcar as duas = fizeram juntas. Cada execução guarda quem fez (`tarefas_historico_pessoas`) e o Histórico deixa trocar. Migration `0022`.
 
 ## Painel Hoje
@@ -200,7 +201,7 @@ Primeira aba (rota `/hoje`, e para onde o app abre). Mostra: alterações penden
 
 O botão **Adiar** (fica antes de **Feita hoje**, na lista e no kanban) abre uma janela: **Adiar para** uma data (com atalhos Amanhã, Daqui a 3 dias e Próxima semana), ou **Pular desta vez** (passa para o ciclo seguinte, sem registrar como feita). Os dois gravam `tarefas_manutencao.adiada_ate` (migration `0024`), que passa a valer como a próxima execução até a tarefa ser feita de novo (registrar a execução limpa o adiamento; incluir à mão uma execução antiga não limpa). Uma tarefa adiada para o futuro deixa de contar como atrasada e mostra o selo "Adiada até dd/mm". **Cancelar adiamento** volta ao ciclo normal. A janela tem observação opcional e grava quem adiou (a pessoa de Documentos ligada ao login) em `tarefas_adiamentos` (migration `0028`; tipo adiada, pulada ou cancelada, data anterior, nova data, pessoa, observação). O cartão mostra "Adiada até dd/mm por Fulano" com a observação, e um aviso quando a tarefa foi adiada 3 vezes ou mais desde a última vez que foi feita. O **Histórico** fica recolhido no pé do cartão e abre para baixo, com as execuções e os adiamentos. Funciona sem internet (operação `manutencao.definirAdiamento`).
 
-**Ícone da pessoa:** em Documentos > Pessoais, abaixo da busca, e em Settings > Família, o botão do ícone abre o `ModalIcone` (uso `pessoa` em `icones_usos`, migration `0028`; aparece em Settings > Ícones (UI)). Sem ícone aparece a inicial do nome. O ícone mostra nas abas de pessoas, nos filtros de responsável e em quem fez a tarefa (`IconePessoa`).
+**Ícone da pessoa:** em Settings > Usuários > Família, o botão do ícone abre o `ModalIcone` (uso `pessoa` em `icones_usos`, migration `0028`; aparece em Settings > Ícones (UI)). Sem ícone aparece o ícone padrão (função "Pessoa sem ícone", em Settings > Ícones > Ícones (Settings)). O ícone mostra nas abas de pessoas, nos filtros de responsável e em quem fez a tarefa (`IconePessoa`).
 
 **Foto do gato:** clicar na foto abre Trocar foto e Remover foto; a foto escolhida passa por um recorte em círculo (arrastar, setas do teclado e zoom; `src/lib/recorteFoto.ts`) e sobe como JPEG quadrado de 512 px. O nome e a idade ficam ao lado da foto.
 

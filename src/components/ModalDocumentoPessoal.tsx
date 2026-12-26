@@ -93,6 +93,7 @@ function EditorDocumento({ campos, locais, sugeridos, ...props }: PropsModal & {
   const [linhasLocais, setLinhasLocais] = useState<LinhaLocal[]>(locais.map((l) => ({ chave: l.id, local: l.local ?? '', endereco: l.endereco ?? '', telefone: l.telefone ?? '' })));
   const [participantes, setParticipantes] = useState(documento.participantes);
   const [salvando, setSalvando] = useState(false);
+  const [nome, setNome] = useState(documento.titulo);
   const [arquivos, setArquivos] = useState<ArquivoNovo[]>([]);
   const guardarAnexos = useGuardarAnexos(documento.id);
   // Campos do modelo (e a validade) que vieram da leitura e ainda não foram mexidos.
@@ -127,7 +128,7 @@ function EditorDocumento({ campos, locais, sugeridos, ...props }: PropsModal & {
       const { colunas, linhas } = separarParaGravar(documento.modelo, valores, documento);
       const colunasValidade = mostraValidade ? colunasDaValidade(validade, colunas.emissao) : SEM_VALIDADE;
       const mudouDono = !!participantes && participantes.join() !== documento.participantes?.join();
-      await atualizar.mutateAsync({ id: documento.id, dados: { titulo: documento.titulo, ...colunas, ...colunasValidade, ...(mudouDono ? { participantes } : {}) } });
+      await atualizar.mutateAsync({ id: documento.id, dados: { titulo: nome.trim(), ...colunas, ...colunasValidade, ...(mudouDono ? { participantes } : {}) } });
       const novosCampos: DadosCampoDocumento[] = [
         ...linhas.map((l) => ({ ...l, copiavel: true })),
         ...livres.filter((c) => c.nome.trim()).map((c) => ({ nome: c.nome.trim(), conteudo: c.conteudo.trim() || null, copiavel: true })),
@@ -171,13 +172,19 @@ function EditorDocumento({ campos, locais, sugeridos, ...props }: PropsModal & {
             </button>
           </>
         ) : (
-          <BotaoSalvarModal onClick={() => void salvar()} disabled={faltaPessoa} salvando={salvando} />
+          <BotaoSalvarModal onClick={() => void salvar()} disabled={faltaPessoa || !nome.trim()} salvando={salvando} />
         )
       }
     >
       {onPular && anexos}
       {Object.keys(sugeridos).length > 0 && <p className="conta-detalhe">Preenchido com o que já está em outros documentos. Confira antes de salvar.</p>}
       <div className="documentos-form-fixo">
+        {!onPular && (
+          <label>
+            Nome
+            <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} />
+          </label>
+        )}
         {participantes && nivel >= NIVEL_EXCLUIR && (
           <>
             <Pilulas

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { useDialogos } from '../../components/Dialogo';
-import { IconePessoa } from '../../components/IconePessoa';
+import { IconePessoa, IconePessoaPadrao } from '../../components/IconePessoa';
 import { IconePng } from '../../components/IconeSupabase';
 import { IconeChevron } from '../../components/IconesProvisorios';
 import { IconeFuncao } from '../../components/IconeUso';
@@ -381,9 +381,7 @@ function UsuarioLinha({ perfil, pessoa, pessoas, souAdmin, ehVoce }: { perfil: P
         {pessoa ? (
           <IconePessoa pessoa={pessoa} tamanho={24} />
         ) : (
-          <span className="pessoa-inicial" aria-hidden="true">
-            {perfil.email.charAt(0).toUpperCase()}
-          </span>
+          <IconePessoaPadrao nome={perfil.email} tamanho={24} />
         )}
       </button>
 

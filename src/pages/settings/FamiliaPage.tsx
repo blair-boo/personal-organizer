@@ -230,7 +230,7 @@ function LiberarMeusDocumentos({ pessoas }: { pessoas: PessoaDocumentos[] }) {
 }
 
 /**
- * Settings > Família: as pessoas, com ou sem login, o papel (só um rótulo) e o que cada login pode fazer.
+ * Settings > Usuários > Família: as pessoas, com ou sem login, o papel (só um rótulo) e o que cada login pode fazer.
  * Os documentos ficam em Documentos > Pessoais. As regras valem no banco (migration 0041).
  */
 export function FamiliaPage() {

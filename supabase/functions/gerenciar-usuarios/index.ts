@@ -1,4 +1,4 @@
-// Convidar e excluir logins pelo painel Settings > Usuários. Precisa da chave de serviço
+// Convidar e excluir logins (Settings > Usuários) e excluir da família quem tem login, com os arquivos. Precisa da chave de serviço
 // (SUPABASE_SERVICE_ROLE_KEY, já presente nas edge functions), por isso fica aqui e não no navegador.
 // Só admin chama: o JWT de quem chama é conferido contra `perfis.papel`.
 //
@@ -80,6 +80,48 @@ Deno.serve(async (req: Request) => {
     const { data: alvo } = await admin.from("perfis").select("usuario_id").eq("usuario_id", usuarioId).maybeSingle();
     if (!alvo) return responder({ erro: "Usuário não encontrado." });
     const { error: erroExcluir } = await admin.auth.admin.deleteUser(usuarioId);
+    if (erroExcluir) return responder({ erro: erroExcluir.message });
+    return responder({ ok: true });
+  }
+
+  // Excluir uma pessoa com os arquivos dela. Fica aqui porque os documentos de quem tem login são invisíveis
+  // até para o admin (RLS). Só apaga o que é da pessoa que sai, na mesma chamada.
+  if (corpo.acao === "excluir_pessoa") {
+    const pessoaId = typeof corpo.pessoaId === "string" ? corpo.pessoaId : "";
+    if (!REGEX_UUID.test(pessoaId)) return responder({ erro: "Pessoa inválida." });
+
+    // A chave de serviço ignora a RLS: confere aqui o que ela conferiria (sessão válida e código do autenticador).
+    const comoChamador = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: mfaOk, error: erroMfa } = await comoChamador.rpc("mfa_ok");
+    if (erroMfa || mfaOk !== true) return responder({ erro: "Entre de novo, com o código do autenticador, para excluir." }, 403);
+
+    const { data: pessoa, error: erroPessoa } = await admin.from("documentos_pessoas").select("usuario_id").eq("id", pessoaId).maybeSingle();
+    if (erroPessoa) return responder({ erro: erroPessoa.message });
+    if (!pessoa) return responder({ ok: true });
+    if (pessoa.usuario_id === chamador.id) return responder({ erro: "Você não pode excluir a si mesmo." });
+
+    // Documentos em comum não têm pessoa_id: ficam com quem mais participa deles.
+    const { data: documentos, error: erroDocumentos } = await admin.from("documentos").select("id").eq("pessoa_id", pessoaId);
+    if (erroDocumentos) return responder({ erro: erroDocumentos.message });
+    const pastas = [...documentos.map((d) => `documentos-pessoais/${d.id}`), `documentos-vistos/${pessoaId}`];
+
+    // Os arquivos saem pelas pastas da pessoa, nunca por um caminho gravado numa linha, que poderia apontar para outro lugar.
+    const bucket = admin.storage.from("confidencial");
+    for (const pasta of pastas) {
+      for (;;) {
+        const { data: arquivos, error: erroLista } = await bucket.list(pasta, { limit: 100 });
+        if (erroLista) return responder({ erro: erroLista.message });
+        if (arquivos.length === 0) break;
+        const { data: apagados, error: erroApagar } = await bucket.remove(arquivos.map((a) => `${pasta}/${a.name}`));
+        if (erroApagar) return responder({ erro: erroApagar.message });
+        if (apagados.length === 0) return responder({ erro: "Não foi possível apagar os arquivos. A pessoa não foi excluída." });
+      }
+    }
+
+    const { error: erroExcluir } = await admin.from("documentos_pessoas").delete().eq("id", pessoaId);
     if (erroExcluir) return responder({ erro: erroExcluir.message });
     return responder({ ok: true });
   }

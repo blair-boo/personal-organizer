@@ -29,6 +29,9 @@ export const ABA_SEMPRE_LIBERADA = 'settings:usuarios';
  */
 export const ABA_FAMILIA = 'settings:familia';
 
+/** As sub-abas de Usuários seguem a regra dela: sempre abertas. */
+const SEMPRE_ABERTAS: readonly string[] = [ABA_SEMPRE_LIBERADA, ABA_FAMILIA, 'usuarios:logins'];
+
 /**
  * Subaba que mostra o mesmo conteúdo de outra: vale a permissão da original (é ela que o banco confere),
  * e por isso não tem linha própria na tabela.
@@ -97,7 +100,7 @@ export function alternarPermissao(permissoes: Permissoes, chave: string, campo: 
 
 /** A aba aparece no menu e abre? A principal aparece se ela ou alguma subaba tem "ver" (Settings sempre aparece, por causa de Usuários). */
 export function podeVerAba(permissoes: Permissoes, admin: boolean, chave: string): boolean {
-  if (admin || chave === ABA_SEMPRE_LIBERADA || chave === ABA_FAMILIA) return true;
+  if (admin || SEMPRE_ABERTAS.includes(chave)) return true;
   if (chave in GRUPO_DAS_SUBABAS) {
     const temAbaLiberada = ABAS_PADRAO[GRUPO_DAS_SUBABAS[chave]].some((a) => a.chave === ABA_SEMPRE_LIBERADA);
     return temAbaLiberada || permissaoDe(permissoes, chave).ver || subabasDe(chave).some((s) => permissaoDe(permissoes, s.chave).ver);
@@ -106,11 +109,11 @@ export function podeVerAba(permissoes: Permissoes, admin: boolean, chave: string
 }
 
 export function podeEditarAba(permissoes: Permissoes, admin: boolean, chave: string): boolean {
-  if (admin || chave === ABA_SEMPRE_LIBERADA || chave === ABA_FAMILIA) return true;
+  if (admin || SEMPRE_ABERTAS.includes(chave)) return true;
   return permissaoDe(permissoes, chaveDaPermissao(chave)).editar;
 }
 
-const CHAVES_CONHECIDAS = new Set([...ABAS_PADRAO.principal, ...ABAS_PADRAO.settings, ...ABAS_PADRAO.financas, ...ABAS_PADRAO.apartamento, ...ABAS_PADRAO.documentos].map((a) => a.chave));
+const CHAVES_CONHECIDAS = new Set([...ABAS_PADRAO.principal, ...ABAS_PADRAO.settings, ...ABAS_PADRAO.usuarios, ...ABAS_PADRAO.financas, ...ABAS_PADRAO.apartamento, ...ABAS_PADRAO.documentos].map((a) => a.chave));
 
 /**
  * Aba a que um endereço pertence (sem o prefixo do app), ou null para endereços que só redirecionam
@@ -124,6 +127,7 @@ export function chaveDaRota(caminho: string): string | null {
   else if (a === 'financas') chave = b === 'resumo-geral' || b === 'parcelamentos' ? `financas:${b}` : c ? `financas:${c}` : null;
   else if (a === 'apartamento') chave = b ? `apartamento:${b === 'manutencao' ? 'tarefas' : b}` : null;
   else if (a === 'documentos') chave = b ? `documentos:${b}` : null;
+  else if (a === 'settings' && b === 'usuarios' && c === 'familia') chave = ABA_FAMILIA;
   else if (a === 'settings') chave = b ? `settings:${b}` : null;
   return chave && CHAVES_CONHECIDAS.has(chave) ? chaveDaPermissao(chave) : null;
 }
