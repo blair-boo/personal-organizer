@@ -244,8 +244,29 @@ export async function executarAtualizarLinha({ tabela, id, mudancas }: Atualizar
   if (error) throw error;
 }
 
+/** Apaga do bucket os arquivos dos anexos desses documentos (as linhas saem junto com o documento, por cascade). */
+async function removerArquivosDosDocumentos(documentoIds: string[]): Promise<void> {
+  if (documentoIds.length === 0) return;
+  const { data, error } = await supabase.from('documentos_anexos').select('arquivo_url').in('documento_id', documentoIds);
+  if (error) throw error;
+  await removerArquivos(BUCKET_STORAGE, (data as { arquivo_url: string }[]).map((a) => a.arquivo_url));
+}
+
+/** Arquivos dos documentos e vistos das pessoas. Os documentos em comum ficam: não têm pessoa_id. */
+async function removerArquivosDasPessoas(pessoaIds: string[]): Promise<void> {
+  const { data: documentos, error } = await supabase.from('documentos').select('id').in('pessoa_id', pessoaIds);
+  if (error) throw error;
+  await removerArquivosDosDocumentos((documentos as { id: string }[]).map((d) => d.id));
+  const { data: vistos, error: erroVistos } = await supabase.from('documentos_vistos').select('arquivo_url').in('pessoa_id', pessoaIds);
+  if (erroVistos) throw erroVistos;
+  await removerArquivos(BUCKET_STORAGE, (vistos as { arquivo_url: string | null }[]).flatMap((v) => (v.arquivo_url ? [v.arquivo_url] : [])));
+}
+
 export async function executarExcluirLinhas({ tabela, ids }: ExcluirLinhasDados): Promise<void> {
   if (ids.length === 0) return;
+  // Os arquivos saem antes das linhas: a permissão de apagar no bucket depende de o documento existir.
+  if (tabela === 'documentos') await removerArquivosDosDocumentos(ids);
+  if (tabela === 'documentos_pessoas') await removerArquivosDasPessoas(ids);
   const { error } = await supabase.from(tabela).delete().in('id', ids);
   if (error) throw error;
 }
