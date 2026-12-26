@@ -1,3 +1,5 @@
+import { limpezaPendente, loginTemporario } from '../loginDoAparelho';
+
 /**
  * Arquivos dos anexos (itens, projetos e documentos) guardados no aparelho pra
  * abrir sem internet. Ficam no Cache Storage do navegador, numa chave estável
@@ -97,6 +99,8 @@ export function idsObsoletos(desejados: ArquivoDesejado[], guardados: Map<string
 // --- Cache Storage -----------------------------------------------------------
 
 export async function guardarArquivo(arquivo: ArquivoDesejado, blob: Blob, cs: ArmazenamentoDeCaches | null = armazenamento()): Promise<void> {
+  // Login não lembrado, ou terminando agora: nada novo pode ficar no aparelho.
+  if (loginTemporario() || limpezaPendente()) return;
   if (!cs) return;
   const cache = await cs.open(NOME_CACHE_ARQUIVOS);
   await cache.put(

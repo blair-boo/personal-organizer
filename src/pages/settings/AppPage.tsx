@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useEsquemasPersonalizados } from '../../hooks/useEsquemasPersonalizados';
+import { AparelhosSecao } from './AparelhosSecao';
 import { useDialogos } from '../../components/Dialogo';
 import { limparFila, pedirEnvioDaFila, usePendentes } from '../../lib/offline/fila';
 import { useOffline } from '../../components/OfflineContext';
@@ -180,7 +181,9 @@ export function AppPage() {
   return (
     <div className="settings-secao">
       <h2>App</h2>
-      <p className="settings-secao-ajuda">Versão do app e dados guardados no aparelho para uso sem internet.</p>
+      <p className="settings-secao-ajuda">Aparelhos, versão do app e dados guardados no aparelho para uso sem internet.</p>
+
+      <AparelhosSecao desabilitado={desabilitado} onAlternarConfianca={() => void alternarAparelhoConfiavel()} />
 
       <section>
         <h3>Esquema de cores</h3>
@@ -245,7 +248,7 @@ export function AppPage() {
       <section>
         <h3>Uso offline</h3>
         <p className="backup-nota">
-          Apartamento e Documentos ficam guardados no aparelho e abrem sem internet, anexos incluídos. Finanças abre só para leitura; alterar e importar precisam de internet. Os arquivos confidenciais só ficam guardados em aparelho marcado como confiável.
+          Apartamento e Documentos ficam guardados no aparelho e abrem sem internet, anexos incluídos. Finanças abre só para leitura; alterar e importar precisam de internet. Os arquivos confidenciais só ficam guardados em aparelho marcado como confiável (em Este aparelho, acima).
         </p>
         <ul className="lista-contas">
           <li>
@@ -259,10 +262,6 @@ export function AppPage() {
             </span>
           </li>
           <li>
-            <span>Aparelho confiável (guarda arquivos confidenciais)</span>
-            <span className="backup-item-info">{aparelhoConfiavel ? 'Sim' : 'Não'}</span>
-          </li>
-          <li>
             <span>Armazenamento protegido contra limpeza</span>
             <span className="backup-item-info">{armazenamentoProtegido === null ? 'Não informado pelo navegador' : armazenamentoProtegido ? 'Sim' : 'Não'}</span>
           </li>
@@ -273,14 +272,6 @@ export function AppPage() {
           </button>
           <button type="button" onClick={() => void sincronizar(true)} disabled={desabilitado || !online}>
             Recarregar tudo
-          </button>
-          <button
-            type="button"
-            className={aparelhoConfiavel ? 'botao-perigoso' : undefined}
-            onClick={() => void alternarAparelhoConfiavel()}
-            disabled={desabilitado}
-          >
-            {aparelhoConfiavel ? 'Deixar de confiar neste aparelho' : 'Confiar neste aparelho'}
           </button>
           <button type="button" className="botao-perigoso" onClick={() => void apagarOffline()} disabled={desabilitado}>
             Apagar dados offline
