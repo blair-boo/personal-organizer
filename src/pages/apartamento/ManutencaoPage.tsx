@@ -398,7 +398,7 @@ export function ManutencaoPage() {
       if (agrupamento === 'pessoa') {
         const novo = responsavelDaColuna(destino, participantes);
         if (!novo) {
-          mostrarToast('Marque pelo menos duas pessoas em Settings > Família como participantes das tarefas para usar "Qualquer um" e "Juntos".', 'erro');
+          mostrarToast('Marque pelo menos duas pessoas em Settings > Usuários > Família como participantes das tarefas para usar "Qualquer um" e "Juntos".', 'erro');
           return;
         }
         await atualizar.mutateAsync({ id: tarefa.id, dados: { ...dadosDaTarefa(tarefa), ...novo } });

@@ -62,7 +62,7 @@ export function useExcluirDocumento(area: AreaDocumento, pessoaId?: string, gato
   });
 }
 
-/** Pessoas da família (Settings > Família e Documentos > Pessoais), com ou sem login. */
+/** Pessoas da família (Settings > Usuários > Família e Documentos > Pessoais), com ou sem login. */
 export function useDocumentosPessoas() {
   return useQuery({
     queryKey: ['documentos_pessoas'],

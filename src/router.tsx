@@ -38,6 +38,7 @@ import { IconesPage } from './pages/settings/IconesPage';
 import { BackupPage } from './pages/settings/BackupPage';
 import { EditarCoresPage } from './pages/settings/EditarCoresPage';
 import { AppPage } from './pages/settings/AppPage';
+import { UsuariosLayout } from './pages/settings/UsuariosLayout';
 import { UsuariosPage } from './pages/settings/UsuariosPage';
 import { FamiliaPage } from './pages/settings/FamiliaPage';
 
@@ -114,10 +115,18 @@ export const router = createBrowserRouter(
             { path: 'categorias', element: <CategoriasPage /> },
             { path: 'icones', element: <IconesPage /> },
             { path: 'contas', element: <ContasPage /> },
-            { path: 'usuarios', element: <UsuariosPage /> },
-            { path: 'familia', element: <FamiliaPage /> },
+            {
+              path: 'usuarios',
+              element: <UsuariosLayout />,
+              children: [
+                { index: true, element: <Navigate to="/settings/usuarios/logins" replace /> },
+                { path: 'logins', element: <UsuariosPage /> },
+                { path: 'familia', element: <FamiliaPage /> },
+              ],
+            },
+            { path: 'familia', element: <Navigate to="/settings/usuarios/familia" replace /> },
             // Rota antiga (favoritos salvos): Casais virou Família.
-            { path: 'casais', element: <Navigate to="/settings/familia" replace /> },
+            { path: 'casais', element: <Navigate to="/settings/usuarios/familia" replace /> },
             { path: 'banco-lancamentos', element: <BancoDeLancamentosPage /> },
             { path: 'calendario', element: <CalendarioPage /> },
             { path: 'backup', element: <BackupPage /> },

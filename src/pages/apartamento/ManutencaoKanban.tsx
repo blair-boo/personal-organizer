@@ -196,7 +196,7 @@ interface KanbanProps {
   atrasoPorTarefa: Map<string, HistoricoTarefa>;
   /** Pessoas individuais (colunas do kanban por pessoa). */
   pessoas: PessoaDocumentos[];
-  /** Ids de quem participa das tarefas (Settings > Família). */
+  /** Ids de quem participa das tarefas (Settings > Usuários > Família). */
   participantes: string[];
   nomePorPessoa: Map<string, string>;
   /** Adiamento vigente de cada tarefa adiada (e quantas vezes foi adiada). */

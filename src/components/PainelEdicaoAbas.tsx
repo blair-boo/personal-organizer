@@ -43,6 +43,7 @@ export function PainelEdicaoAbas() {
         </p>
         <GrupoEditavel grupo="principal" />
         {grupoAtual && <GrupoEditavel grupo={grupoAtual} />}
+        {pathname.startsWith('/settings/usuarios') && <GrupoEditavel grupo="usuarios" />}
       </div>
       <footer className="modal-rodape">
         <BotaoSalvarModal onClick={() => void edicao.salvar()} disabled={!edicao.temAlteracoes} salvando={edicao.salvando} rotulo="Salvar alterações das abas" />

@@ -6,11 +6,12 @@ export interface AbaPadrao {
   rotulo: string;
 }
 
-export type GrupoAbas = 'principal' | 'settings' | 'financas' | 'apartamento' | 'documentos';
+export type GrupoAbas = 'principal' | 'settings' | 'usuarios' | 'financas' | 'apartamento' | 'documentos';
 
 export const ROTULOS_GRUPOS: Record<GrupoAbas, string> = {
   principal: 'Abas principais',
   settings: 'Abas de Settings',
+  usuarios: 'Abas de Usuários',
   financas: 'Abas de Finanças',
   apartamento: 'Abas de Apartamento',
   documentos: 'Abas de Documentos',
@@ -31,11 +32,15 @@ export const ABAS_PADRAO: Record<GrupoAbas, AbaPadrao[]> = {
     { chave: 'settings:icones', rotulo: 'Ícones' },
     { chave: 'settings:contas', rotulo: 'Contas e Cartões' },
     { chave: 'settings:usuarios', rotulo: 'Usuários' },
-    { chave: 'settings:familia', rotulo: 'Família' },
     { chave: 'settings:banco-lancamentos', rotulo: 'Banco de Lançamentos' },
     { chave: 'settings:calendario', rotulo: 'Calendário' },
     { chave: 'settings:backup', rotulo: 'Backup' },
     { chave: 'settings:app', rotulo: 'App' },
+  ],
+  usuarios: [
+    { chave: 'usuarios:logins', rotulo: 'Logins' },
+    // A chave nasceu quando Família era uma aba de Settings e não muda: nome, ícone e permissão dependem dela.
+    { chave: 'settings:familia', rotulo: 'Família' },
   ],
   financas: [
     { chave: 'financas:conta-corrente', rotulo: 'Conta Corrente' },
