@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   aplicarAtualizarExecucao,
   aplicarAtualizarLinha,
-  aplicarCriarCasal,
   aplicarSubstituirConjunto,
   aplicarDefinirClassificacoes,
   aplicarExcluirLinhas,
@@ -153,7 +152,7 @@ describe('aplicarEdicaoStorage', () => {
 });
 
 const manutencao = (): EstadoManutencao => ({
-  tarefas: [{ id: 't1', nome: 'Forno', frequencia_dias: 30, ultima_execucao: null, proxima_a_partir_de: null, adiada_ate: null, responsavel_tipo: 'nenhum', responsavel_pessoa_id: null, responsavel_casal_id: null, dias_semana: [], instrucoes: null, ativo: true }],
+  tarefas: [{ id: 't1', nome: 'Forno', frequencia_dias: 30, ultima_execucao: null, proxima_a_partir_de: null, adiada_ate: null, responsavel_tipo: 'nenhum', responsavel_pessoa_id: null, dias_semana: [], instrucoes: null, ativo: true }],
   historico: [],
   historicoPessoas: [],
   adiamentos: [],
@@ -273,20 +272,5 @@ describe('sobras da fase 2', () => {
     const r = aplicarSubstituirConjunto(lista, { coluna: 'documento_id', vinculoId: 'd1', linhas: [{ id: 'c', documento_id: 'd1', nome: 'novo' }] });
     expect(r.map((l) => l.id).sort()).toEqual(['b', 'c']);
     expect(aplicarSubstituirConjunto(lista, { coluna: 'documento_id', vinculoId: 'd1', linhas: [] }).map((l) => l.id)).toEqual(['b']);
-  });
-
-  it('criar casal acrescenta pessoas novas, o casal e os vínculos sem repetir', () => {
-    const dados = {
-      pessoas: [{ id: 'p3', nome: 'Nova' }],
-      documentosPessoas: [],
-      casal: { id: 'c1', nome: 'Casal' },
-      membros: [{ casal_id: 'c1', pessoa_id: 'p1' }, { casal_id: 'c1', pessoa_id: 'p3' }],
-      documentosCasal: [],
-    };
-    const estado = { pessoas: [{ id: 'p1', nome: 'Ana' }], membros: [] };
-    const r = aplicarCriarCasal(estado, dados);
-    expect(r.pessoas.map((p) => p.id)).toEqual(['p1', 'p3', 'c1']);
-    expect(r.membros).toHaveLength(2);
-    expect(aplicarCriarCasal(r, dados)).toEqual(r);
   });
 });

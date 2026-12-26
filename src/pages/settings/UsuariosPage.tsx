@@ -5,6 +5,7 @@ import { IconePessoa } from '../../components/IconePessoa';
 import { IconePng } from '../../components/IconeSupabase';
 import { IconeChevron } from '../../components/IconesProvisorios';
 import { IconeFuncao } from '../../components/IconeUso';
+import { LinkDeAcesso } from '../../components/LinkDeAcesso';
 import { ModalIcone } from '../../components/ModalIcone';
 import { BotaoSalvarModal, ModalBase } from '../../components/ModalBase';
 import { useToast } from '../../components/Toast';
@@ -23,7 +24,6 @@ import {
   useVincularPessoa,
   type ResultadoConvite,
 } from '../../hooks/useUsuarios';
-import { copiarConteudo } from '../../lib/clipboard';
 import { mensagemDeErro } from '../../lib/erros';
 import { resolverAbas, type AbaPadrao, type GrupoAbas } from '../../lib/abas';
 import { resolverUso } from '../../lib/iconesUsos';
@@ -64,15 +64,7 @@ function ConvidarModal({ onFechar }: { onFechar: () => void }) {
       rodape={!semEmail && <BotaoSalvarModal form="form-convidar" disabled={!emailValido(email)} salvando={convidar.isPending} rotulo="Enviar convite" />}
     >
       {semEmail?.link ? (
-        <div className="usuarios-link-convite">
-          <p role="status">O login foi criado, mas o e-mail não pôde ser enviado ({semEmail.motivo}). Copie o link e envie para a pessoa.</p>
-          <div className="usuarios-link-linha">
-            <input type="text" readOnly value={semEmail.link} aria-label="Link de acesso" onFocus={(e) => e.currentTarget.select()} />
-            <button type="button" className="btn-icone" onClick={() => void copiarConteudo(semEmail.link!, mostrarToast, 'Link de acesso')} title="Copiar link" aria-label="Copiar link de acesso">
-              <IconeFuncao funcao="copiar" />
-            </button>
-          </div>
-        </div>
+        <LinkDeAcesso link={semEmail.link} motivo={semEmail.motivo} />
       ) : (
         <form
           id="form-convidar"
@@ -315,6 +307,15 @@ function UsuarioLinha({ perfil, pessoa, pessoas, souAdmin, ehVoce }: { perfil: P
   }
 
   async function mudarPessoa(pessoaId: string) {
+    if (pessoa) {
+      const ok = await confirmar({
+        titulo: `Tirar o login de ${pessoa.nome}?`,
+        mensagem: `Sem login vinculado, os documentos de ${pessoa.nome} passam a ser vistos por todos da família com login.`,
+        confirmarRotulo: 'Tirar o login',
+        perigoso: true,
+      });
+      if (!ok) return;
+    }
     try {
       await vincular.mutateAsync({ usuarioId: perfil.usuario_id, pessoaId: pessoaId || null });
       mostrarToast(pessoaId ? 'Pessoa vinculada.' : 'Pessoa desvinculada.');
@@ -326,7 +327,7 @@ function UsuarioLinha({ perfil, pessoa, pessoas, souAdmin, ehVoce }: { perfil: P
   async function excluirUsuario() {
     const ok = await confirmar({
       titulo: `Excluir ${nome}?`,
-      mensagem: `O login ${perfil.email} é apagado e essa pessoa não consegue mais entrar. A pessoa cadastrada em Documentos continua, sem login vinculado. Essa ação não pode ser desfeita.`,
+      mensagem: `O login ${perfil.email} é apagado e essa pessoa não consegue mais entrar. A pessoa cadastrada em Documentos continua, sem login, e os documentos dela passam a ser vistos por todos da família com login. Essa ação não pode ser desfeita.`,
       confirmarRotulo: 'Excluir',
       perigoso: true,
     });

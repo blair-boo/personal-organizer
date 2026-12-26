@@ -4,7 +4,7 @@ import { useTemaEfetivo } from '../hooks/useTema';
 import { resolverUso } from '../lib/iconesUsos';
 import type { PessoaDocumentos } from '../types';
 
-/** Ícone da pessoa (ou do casal) para telas com pouco espaço; sem ícone escolhido aparece a inicial do nome. */
+/** Ícone da pessoa para telas com pouco espaço; sem ícone escolhido aparece a inicial do nome. */
 export function IconePessoa({ pessoa, tamanho = 16 }: { pessoa: Pick<PessoaDocumentos, 'id' | 'nome'>; tamanho?: number }) {
   const { data: usos = [] } = useIconesUsos();
   const tema = useTemaEfetivo();

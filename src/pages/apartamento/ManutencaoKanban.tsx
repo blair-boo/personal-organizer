@@ -9,7 +9,7 @@ import { formatarData } from '../../lib/datas';
 import { ROTULOS_DIA, resumoDosDias } from '../../lib/diasSemana';
 import { rotuloPeriodo } from '../../lib/filtrosManutencao';
 import { proximaExecucao } from '../../lib/manutencao';
-import { colunaDoResponsavel, textoDoResponsavel } from '../../lib/responsaveis';
+import { colunaDoResponsavel, daParaDividir, textoDoResponsavel } from '../../lib/responsaveis';
 import type { HistoricoTarefa, PessoaDocumentos, TagItem, TarefaManutencao } from '../../types';
 
 /** O que o cartão mostra sobre o adiamento da tarefa. */
@@ -73,8 +73,8 @@ export function colunasPorDia(tarefas: TarefaManutencao[]): Coluna[] {
   return [...colunas, semDia];
 }
 
-/** Uma coluna por pessoa, mais Qualquer um e Juntos (do casal) e Sem responsável. */
-export function colunasPorPessoa(tarefas: TarefaManutencao[], pessoas: PessoaDocumentos[], membros: Map<string, string[]>): Coluna[] {
+/** Uma coluna por pessoa, mais Qualquer um e Juntos (de quem participa das tarefas) e Sem responsável. */
+export function colunasPorPessoa(tarefas: TarefaManutencao[], pessoas: PessoaDocumentos[], participantes: string[]): Coluna[] {
   const colunas: Coluna[] = [
     ...pessoas.map((p): Coluna => ({ chave: `pessoa:${p.id}`, titulo: p.nome, tarefas: [] })),
     { chave: 'qualquer', titulo: 'Qualquer um', tarefas: [] },
@@ -82,7 +82,7 @@ export function colunasPorPessoa(tarefas: TarefaManutencao[], pessoas: PessoaDoc
     { chave: 'sem', titulo: 'Sem responsável', tarefas: [] },
   ];
   const porChave = new Map(colunas.map((c) => [c.chave, c]));
-  for (const tarefa of tarefas) (porChave.get(colunaDoResponsavel(tarefa, membros)) ?? porChave.get('sem'))?.tarefas.push(tarefa);
+  for (const tarefa of tarefas) (porChave.get(colunaDoResponsavel(tarefa, participantes)) ?? porChave.get('sem'))?.tarefas.push(tarefa);
   return colunas;
 }
 
@@ -196,10 +196,9 @@ interface KanbanProps {
   atrasoPorTarefa: Map<string, HistoricoTarefa>;
   /** Pessoas individuais (colunas do kanban por pessoa). */
   pessoas: PessoaDocumentos[];
-  membrosDosCasais: Map<string, string[]>;
+  /** Ids de quem participa das tarefas (Settings > Família). */
+  participantes: string[];
   nomePorPessoa: Map<string, string>;
-  /** Há casal cadastrado: Qualquer um e Juntos só funcionam com ele. */
-  temCasal: boolean;
   /** Adiamento vigente de cada tarefa adiada (e quantas vezes foi adiada). */
   adiamentoPorTarefa: Map<string, InfoAdiamento>;
   /** Histórico recolhido de cada tarefa, no pé do cartão. */
@@ -212,7 +211,7 @@ interface KanbanProps {
 }
 
 /** Quadro de tarefas por cômodo ou por período (diária, semanal, mensal...). Arrastar o cartão para outra coluna muda o cômodo ou o período. */
-export function ManutencaoKanban({ tarefas, comodos, comodosPorTarefa, agrupamento, atrasoPorTarefa, pessoas, membrosDosCasais, nomePorPessoa, temCasal, adiamentoPorTarefa, renderHistorico, onFeita, onAdiar, onEditar, onMover }: KanbanProps) {
+export function ManutencaoKanban({ tarefas, comodos, comodosPorTarefa, agrupamento, atrasoPorTarefa, pessoas, participantes, nomePorPessoa, adiamentoPorTarefa, renderHistorico, onFeita, onAdiar, onEditar, onMover }: KanbanProps) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const colunas =
     agrupamento === 'comodo'
@@ -220,7 +219,7 @@ export function ManutencaoKanban({ tarefas, comodos, comodosPorTarefa, agrupamen
       : agrupamento === 'dia'
         ? colunasPorDia(tarefas)
         : agrupamento === 'pessoa'
-          ? colunasPorPessoa(tarefas, pessoas, membrosDosCasais).filter((c) => temCasal || (c.chave !== 'qualquer' && c.chave !== 'juntos'))
+          ? colunasPorPessoa(tarefas, pessoas, participantes).filter((c) => daParaDividir(participantes) || (c.chave !== 'qualquer' && c.chave !== 'juntos'))
           : colunasPorPeriodo(tarefas);
   const tarefaPorId = new Map(tarefas.map((t) => [t.id, t]));
 
@@ -247,7 +246,7 @@ export function ManutencaoKanban({ tarefas, comodos, comodosPorTarefa, agrupamen
                 agrupamento={agrupamento}
                 comodos={comodosPorTarefa.get(tarefa.id)}
                 atraso={atrasoPorTarefa.get(tarefa.id) ?? null}
-                responsavel={textoDoResponsavel(tarefa, membrosDosCasais, nomePorPessoa)}
+                responsavel={textoDoResponsavel(tarefa, participantes, nomePorPessoa)}
                 adiamento={adiamentoPorTarefa.get(tarefa.id) ?? null}
                 historico={renderHistorico(tarefa)}
                 onFeita={onFeita}

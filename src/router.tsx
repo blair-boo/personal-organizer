@@ -39,7 +39,7 @@ import { BackupPage } from './pages/settings/BackupPage';
 import { EditarCoresPage } from './pages/settings/EditarCoresPage';
 import { AppPage } from './pages/settings/AppPage';
 import { UsuariosPage } from './pages/settings/UsuariosPage';
-import { CasaisPage } from './pages/settings/CasaisPage';
+import { FamiliaPage } from './pages/settings/FamiliaPage';
 
 function RedirecionarParaTarefas() {
   const { search } = useLocation();
@@ -114,7 +114,9 @@ export const router = createBrowserRouter(
             { path: 'icones', element: <IconesPage /> },
             { path: 'contas', element: <ContasPage /> },
             { path: 'usuarios', element: <UsuariosPage /> },
-            { path: 'casais', element: <CasaisPage /> },
+            { path: 'familia', element: <FamiliaPage /> },
+            // Rota antiga (favoritos salvos): Casais virou Família.
+            { path: 'casais', element: <Navigate to="/settings/familia" replace /> },
             { path: 'banco-lancamentos', element: <BancoDeLancamentosPage /> },
             { path: 'calendario', element: <CalendarioPage /> },
             { path: 'backup', element: <BackupPage /> },

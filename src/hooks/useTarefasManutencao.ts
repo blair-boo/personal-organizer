@@ -14,7 +14,6 @@ export interface DadosTarefaManutencao {
   instrucoes: string | null;
   responsavel_tipo: ResponsavelTipo;
   responsavel_pessoa_id: string | null;
-  responsavel_casal_id: string | null;
 }
 
 export function useTarefasManutencao() {

@@ -52,6 +52,7 @@ const BUCKET_POR_CONSULTA: Record<string, string> = {
   item_documentos: 'itens-docs',
   projeto_anexos: 'projetos-anexos',
   documento_anexos: 'confidencial',
+  documentos_vistos: 'confidencial',
   storage_anexos: 'confidencial',
   storage_caixa_anexos: 'confidencial',
   gato_exames: 'confidencial',

@@ -140,7 +140,8 @@ Apartamento e Documentos abrem sem internet; Finanças abre só para leitura (RE
 - O repositório é público: nunca commitar chave, senha, token, `.env` nem arquivo pessoal.
 - Tabela nova de Apartamento, Storage, Documentos ou Gatos nasce com as policies da aba dona
   (`pode_aba('<chave>', false|true)`, migration 0037), nunca com "qualquer login autenticado".
-  Documentos pessoais seguem `pode_documento`/`ve_pessoa` (nem o admin vê os dos outros).
+  Documentos pessoais seguem `nivel_documento`/`nivel_vistos` (1 ver, 2 criar e editar, 3 excluir;
+  nem o admin vê os de quem tem login), espelhadas em `src/lib/pessoasVisiveis.ts`.
   Arquivo novo em bucket privado entra em `pode_objeto` pela pasta.
 - Domínio externo novo (script, API, imagem, iframe) precisa entrar na Content Security Policy
   (`politicaDeSeguranca` em `vite.config.ts`), senão o navegador bloqueia no app publicado.

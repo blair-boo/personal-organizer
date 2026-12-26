@@ -143,6 +143,12 @@ export interface ExcluirAnexoDados {
   caminho: string;
 }
 
+/** Apaga do bucket arquivos que nenhuma linha usa mais (ex.: o anexo antigo de um visto). */
+export interface ExcluirArquivosDados {
+  bucket: string;
+  caminhos: string[];
+}
+
 export interface DefinirClassificacoesDados {
   tarefaId: string;
   tagIds: string[];
@@ -181,13 +187,11 @@ export interface CriarDocumentoCompletoDados {
   bucket: string;
 }
 
-export interface CriarCasalDados {
-  /** Pessoas novas (com o id gerado no aparelho) e os documentos padrão delas. */
-  pessoas: LinhaGenerica[];
-  documentosPessoas: LinhaGenerica[];
-  casal: LinhaGenerica;
-  membros: { casal_id: string; pessoa_id: string }[];
-  documentosCasal: LinhaGenerica[];
+export interface CriarPessoaDados {
+  /** Pessoa nova, com o id gerado no aparelho. */
+  pessoa: LinhaGenerica;
+  /** Documentos escolhidos na lista padrão, ainda por preencher (dela e em comum). */
+  documentos: LinhaGenerica[];
 }
 
 export interface ExcluirGatoDados {

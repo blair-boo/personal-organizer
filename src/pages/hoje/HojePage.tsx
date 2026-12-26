@@ -27,7 +27,7 @@ export function HojePage() {
   const salvarPreferencias = useSalvarHojePreferencias();
   const { podeVer, podeEditar } = usePermissoes();
   const editaTarefas = podeEditar('apartamento:tarefas');
-  const { individuais, membros } = useTarefasDoHoje();
+  const { individuais, participantes } = useTarefasDoHoje();
   const { data: historico } = useHistoricoTarefas();
   const registrarExecucao = useRegistrarExecucaoTarefa();
   const pessoaLogada = usePessoaLogada();
@@ -141,7 +141,7 @@ export function HojePage() {
           dataPrevistaAtrasada={feitaHoje.dataPrevistaAtrasada}
           hoje={hoje}
           pessoas={individuais}
-          padrao={pessoasPadraoDaExecucao(feitaHoje.tarefa, membros, pessoaLogada?.id ?? null)}
+          padrao={pessoasPadraoDaExecucao(feitaHoje.tarefa, participantes, pessoaLogada?.id ?? null)}
           onCancelar={() => setFeitaHoje(null)}
           onConfirmar={({ base, pessoaIds }) => {
             const { tarefa } = feitaHoje;

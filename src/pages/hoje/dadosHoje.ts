@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useAuth } from '../../auth/AuthContext';
-import { useCasalMembros, useDocumentosPendentes, useDocumentosPessoas } from '../../hooks/useDocumentos';
+import { EM_COMUM, useDocumentosPendentes, useDocumentosPessoas } from '../../hooks/useDocumentos';
+import { useVistos } from '../../hooks/useVistos';
 import { useContas } from '../../hooks/useContas';
 import { useLancamentosParcelados, useLancamentosPeriodo } from '../../hooks/useResumoFinanceiro';
 import { useHistoricoTarefas } from '../../hooks/useTarefasHistorico';
@@ -8,27 +9,28 @@ import { useTarefasManutencao } from '../../hooks/useTarefasManutencao';
 import { usePermissoes } from '../../hooks/usePermissoes';
 import { useProximasDatasGatos } from '../../hooks/useProximasDatasGatos';
 import { competenciaAtual, competenciaParaData, hojeIso, somarDias, ultimoDiaDaCompetencia } from '../../lib/datas';
+import { DOC_PASSAPORTE } from '../../lib/documentosPendentes';
 import { lancamentosDoEscopo, type EscopoFinancas } from '../../lib/financas';
 import { tarefaAtrasada } from '../../lib/historicoTarefa';
 import { proximaExecucao } from '../../lib/manutencao';
 import { comprasParceladasEmAndamento, idsFeitasNoDia, proximosDias, tarefasPorPessoa, type EventoProximo } from '../../lib/painelHoje';
-import { membrosPorCasal, pessoasIndividuais } from '../../lib/responsaveis';
+import { tituloDoVisto } from '../../lib/vencimentos';
+import { participantesDasTarefas, pessoasDasTarefas } from '../../lib/responsaveis';
 
 /** Tarefas do Hoje por pessoa, com os totais dos cartões. Usado pelo cartão e pela seção de Tarefas. */
 export function useTarefasDoHoje() {
   const tarefas = useTarefasManutencao();
   const { data: pessoas } = useDocumentosPessoas();
-  const { data: casalMembros } = useCasalMembros();
   const hoje = hojeIso();
-  const individuais = useMemo(() => pessoasIndividuais(pessoas ?? []), [pessoas]);
-  const membros = useMemo(() => membrosPorCasal(casalMembros ?? []), [casalMembros]);
+  const individuais = useMemo(() => pessoasDasTarefas(pessoas ?? [], tarefas.data ?? []), [pessoas, tarefas.data]);
+  const participantes = useMemo(() => participantesDasTarefas(pessoas ?? []), [pessoas]);
   const { data: historico } = useHistoricoTarefas();
   const feitasHoje = useMemo(() => idsFeitasNoDia(historico ?? [], hoje), [historico, hoje]);
-  const grupos = useMemo(() => tarefasPorPessoa(tarefas.data ?? [], individuais, membros, hoje, feitasHoje), [tarefas.data, individuais, membros, hoje, feitasHoje]);
+  const grupos = useMemo(() => tarefasPorPessoa(tarefas.data ?? [], individuais, participantes, hoje, feitasHoje), [tarefas.data, individuais, participantes, hoje, feitasHoje]);
   const totalAtrasadas = useMemo(() => (tarefas.data ?? []).filter((t) => t.ativo && !feitasHoje.has(t.id) && tarefaAtrasada(t, hoje)).length, [tarefas.data, hoje, feitasHoje]);
   const totalConcluidas = useMemo(() => new Set(grupos.flatMap((g) => g.concluidas.map((t) => t.id))).size, [grupos]);
   const totalParaHoje = useMemo(() => new Set(grupos.flatMap((g) => g.paraHoje.map((t) => t.id))).size, [grupos]);
-  return { grupos, individuais, membros, totalAtrasadas, totalParaHoje, totalConcluidas, carregando: tarefas.isLoading, erro: tarefas.isError };
+  return { grupos, individuais, participantes, totalAtrasadas, totalParaHoje, totalConcluidas, carregando: tarefas.isLoading, erro: tarefas.isError };
 }
 
 /** Tarefas feitas no mês atual (cada execução conta uma vez). */
@@ -69,6 +71,7 @@ export function useProximosSeteDias() {
   const tarefas = useTarefasManutencao();
   const gatos = useProximasDatasGatos();
   const documentos = useDocumentosPendentes();
+  const { data: vistos } = useVistos();
   const hoje = hojeIso();
   const ate = somarDias(hoje, DIAS_A_FRENTE);
   const veTarefas = podeVer('apartamento:tarefas');
@@ -84,12 +87,17 @@ export function useProximosSeteDias() {
     for (const d of documentos.data ?? []) {
       if (!d.vencimento_calculada) continue;
       if (d.area === 'pessoais' && vePessoais) {
-        eventos.push({ data: d.vencimento_calculada, tipo: 'documento', titulo: `${d.titulo} vence`, para: `/documentos/pessoais?pessoa=${d.pessoa_id ?? ''}&doc=${d.id}` });
+        eventos.push({ data: d.vencimento_calculada, tipo: 'documento', titulo: `${d.titulo} vence`, para: `/documentos/pessoais?pessoa=${d.pessoa_id ?? EM_COMUM}&doc=${d.id}` });
       } else if (d.area === 'apartamento' && veApartamento) {
         eventos.push({ data: d.vencimento_calculada, tipo: 'documento', titulo: `${d.titulo} vence`, para: '/documentos/apartamento' });
       }
     }
+    if (vePessoais) {
+      for (const v of vistos ?? []) {
+        if (v.validade) eventos.push({ data: v.validade, tipo: 'documento', titulo: `Visto ${tituloDoVisto(v)} vence`, para: `/documentos/pessoais?pessoa=${v.pessoa_id}&doc=${DOC_PASSAPORTE}` });
+      }
+    }
     return proximosDias(eventos, hoje, ate);
-  }, [veTarefas, veGatos, vePessoais, veApartamento, tarefas.data, gatos, documentos.data, hoje, ate]);
+  }, [veTarefas, veGatos, vePessoais, veApartamento, tarefas.data, gatos, documentos.data, vistos, hoje, ate]);
   return { dias, total: dias.reduce((n, d) => n + d.eventos.length, 0), carregando: tarefas.isLoading || documentos.isLoading, erro: tarefas.isError || documentos.isError };
 }

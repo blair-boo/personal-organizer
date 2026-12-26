@@ -11,7 +11,6 @@ export interface LinhaTarefa {
   adiada_ate: string | null;
   responsavel_tipo: "nenhum" | "pessoa" | "qualquer" | "juntos";
   responsavel_pessoa_id: string | null;
-  responsavel_casal_id: string | null;
   ativo: boolean;
 }
 
@@ -37,28 +36,28 @@ export function proximaExecucao(t: LinhaTarefa, hoje: string): string {
   return base ? somarDias(base, t.frequencia_dias) : hoje;
 }
 
-export function pessoasDaTarefa(t: LinhaTarefa, membros: Map<string, string[]>): string[] {
+export function pessoasDaTarefa(t: LinhaTarefa, participantes: string[]): string[] {
   if (t.responsavel_tipo === "pessoa" && t.responsavel_pessoa_id) return [t.responsavel_pessoa_id];
-  if ((t.responsavel_tipo === "qualquer" || t.responsavel_tipo === "juntos") && t.responsavel_casal_id) return membros.get(t.responsavel_casal_id) ?? [];
+  if (t.responsavel_tipo === "qualquer" || t.responsavel_tipo === "juntos") return participantes;
   return [];
 }
 
 /**
  * Eventos das tarefas para o link. `pessoaIds` vazio = todas as pessoas (inclui as
- * sem responsável); senão só as tarefas dessas pessoas (a do casal conta para os dois).
+ * sem responsável); senão só as tarefas dessas pessoas (a dividida, "qualquer um" ou "juntos", conta para cada participante).
  * Cada tarefa vira um evento na próxima execução; se já passou, cai em hoje como "Atrasada".
  */
 export function eventosDasTarefas(
   tarefas: LinhaTarefa[],
   comodosPorTarefa: Map<string, string[]>,
-  membros: Map<string, string[]>,
+  participantes: string[],
   pessoaIds: string[],
   hoje: string
 ): EventoTarefa[] {
   const eventos: EventoTarefa[] = [];
   for (const t of tarefas) {
     if (!t.ativo || FREQUENCIAS_FORA.has(t.frequencia_dias)) continue;
-    if (pessoaIds.length > 0 && !pessoasDaTarefa(t, membros).some((id) => pessoaIds.includes(id))) continue;
+    if (pessoaIds.length > 0 && !pessoasDaTarefa(t, participantes).some((id) => pessoaIds.includes(id))) continue;
     const prevista = proximaExecucao(t, hoje);
     const atrasada = t.ultima_execucao !== null && prevista < hoje;
     const comodos = comodosPorTarefa.get(t.id) ?? [];
