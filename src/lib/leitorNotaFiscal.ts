@@ -44,7 +44,7 @@ const MARCAS = [
   'Lorenzetti', 'Makita', 'Midea', 'Mondial', 'Motorola', 'Mueller', 'Multilaser', 'Nespresso', 'Nintendo', 'Oster', 'Oxford', 'Panasonic', 'Philco', 'Philips', 'Positivo', 'Rheem', 'Rinnai', 'Roca', 'Samsung', 'Sony', 'Springer', 'Stanley', 'Suggar', 'Taschibra', 'TCL', 'Tigre',
   'Tok&Stok', 'TP-Link', 'Tramontina', 'Vonder', 'Walita', 'WAP', 'Whirlpool', 'Xiaomi',
 ];
-const CHAVES_DAS_MARCAS = MARCAS.map((marca) => ({ marca, padrao: new RegExp(`(^|[^A-Z0-9])${semAcento(marca).replace(/[+&]/g, '\\$&')}(?=[^A-Z0-9]|$)`) }));
+const CHAVES_DAS_MARCAS = MARCAS.map((marca) => ({ marca, padrao: new RegExp(`(^|[^A-Z0-9])${semAcento(marca).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[^A-Z0-9]|$)`) }));
 
 /** Medida, tensão ou capacidade: tem letra e número, mas não é modelo. */
 const MEDIDA = /^\d+([.,]\d+)?(V|W|KW|HZ|BTU|BTUS|BTU\/H|KG|G|L|LT|LTS|ML|M|CM|MM|M2|M3|POL|P|GB|TB|MB|K|HP|CV|A|AMP|AMB|UN|PC|PCS|PÇS|X|EM1|EM|BAR|PSI|DB|MP)$|^\d+X\d+|^\d+([/X-]\d+)+(V|CM|MM|M)?$|^(R|A)\d{2,3}[A-Z]?$/;
