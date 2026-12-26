@@ -28,7 +28,7 @@ src/
   lib/             lógica pura testável (parser, normalização, storage, datas)
   pages/
     financas/      extrato, fatura, resumos, importação
-    apartamento/   itens, projetos, manutenção
+    apartamento/   itens (com nota fiscal e garantias), projetos, manutenção
     settings/      categorias, contas, banco de lançamentos, classificações
   styles/          CSS puro, um arquivo por área
 supabase/
@@ -109,6 +109,15 @@ Classes já disponíveis, preferir a criar equivalente: `.btn-icone`,
 - Caminho de arquivo no Storage sempre por função em `src/lib/storage.ts`
   (padrão `caminhoXxx(...)`), nunca string montada dentro do componente.
 - Bucket sempre privado, acesso só autenticado, com policy na migration.
+
+## Leitor de documentos
+
+- Formulário que lê arquivo usa `useLeitor`, `ArquivosNovos`, `BotaoLerDocumento` e `RotuloLido`
+  (README, seção "Leitor de documentos"). Campo preenchido nunca é trocado (`completarVazios`/`completarLinhas`)
+  e o arquivo só sobe ao salvar.
+- Mudou o nome de um campo em `src/lib/documentosPadrao.ts`: mudar também em `src/lib/leitorPessoais.ts`.
+- Teste do leitor só com dados inventados (`folha()` em `src/lib/leitorFolhaDeTeste.ts`), nunca com documento real.
+- Sub-aba que repete o conteúdo de outra entra em `MESMA_PERMISSAO` (`src/lib/permissoesAbas.ts`).
 
 ## Offline (Apartamento, Documentos e Finanças)
 
