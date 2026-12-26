@@ -149,6 +149,11 @@ Apartamento e Documentos abrem sem internet; Finanças abre só para leitura (RE
 - Tabela nova em `public` também leva a policy restritiva `exige_mfa` (migration 0038): quem tem app
   autenticador só acessa com sessão que passou pelo código (aal2).
 
+- `mfa_ok()` também confere se a sessão existe e tem menos de 90 dias (migration 0042). Ao mudar a validade,
+  mudar junto `VALIDADE_DO_LOGIN_DIAS` em `src/lib/aparelhos.ts`.
+- Nada é gravado no aparelho quando o login não é lembrado: código novo que guarda dado pessoal no aparelho
+  confere `loginTemporario()` (`src/lib/loginDoAparelho.ts`) e entra em `limparTudoAoSair`.
+
 ## Feedback, erros e estados
 
 - Sucesso e erro sempre com `mostrarToast(...)`, erro formatado por

@@ -27,12 +27,20 @@ export async function apagarDadosOffline(queryClient: QueryClient): Promise<void
   }
 }
 
-/** Ao sair da conta nada de dados pessoais pode ficar no aparelho. */
-export async function limparTudoAoSair(queryClient: QueryClient): Promise<void> {
-  await limparFila();
+/**
+ * Quando o login termina, nada de dados pessoais pode ficar no aparelho. `esperarMesmaPessoa` (login vencido)
+ * mantém só as alterações ainda não enviadas e a escolha de confiar, para quando a mesma pessoa entrar de novo;
+ * se outra entrar, `apagarDoDonoAnterior` tira as duas.
+ */
+export async function limparTudoAoSair(queryClient: QueryClient, { esperarMesmaPessoa = false } = {}): Promise<void> {
+  if (!esperarMesmaPessoa) await apagarDoDonoAnterior();
   await apagarDadosOffline(queryClient);
-  // Quem entrar depois neste aparelho decide de novo se ele é confiável.
-  gravarAparelhoConfiavel(false);
   esquecerEsquemasPersonalizados();
   queryClient.clear();
+}
+
+export async function apagarDoDonoAnterior(): Promise<void> {
+  await limparFila();
+  // Quem entrar depois neste aparelho decide de novo se ele é confiável.
+  gravarAparelhoConfiavel(false);
 }

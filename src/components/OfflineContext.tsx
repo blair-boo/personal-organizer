@@ -22,6 +22,7 @@ import {
 import { apagarDadosOffline, CHAVE_ULTIMA_SINCRONIZACAO } from '../lib/offline/limpar';
 import { filtrarPelaConfianca, gravarAparelhoConfiavel, idsConfidenciais, lerAparelhoConfiavel } from '../lib/offline/aparelhoConfiavel';
 import { chaveFicaOffline } from '../lib/offline/persistencia';
+import { loginTemporario } from '../lib/loginDoAparelho';
 import { supabase } from '../lib/supabaseClient';
 import type { UsoIcone } from '../types';
 import { AquecimentoOffline } from './AquecimentoOffline';
@@ -77,7 +78,7 @@ async function baixarDoStorage(arquivo: ArquivoDesejado): Promise<Blob> {
  */
 export function OfflineProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const { session } = useAuth();
+  const { session, conferirLogin } = useAuth();
   const online = useOnline();
   const restaurando = useIsRestoring();
   const { mostrarToast } = useToast();
@@ -96,6 +97,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const atualizarEstatisticas = useCallback(async () => setArquivos(await estatisticasArquivos()), []);
 
   const desejadosNoCache = useCallback((): ArquivoDesejado[] => {
+    if (loginTemporario()) return [];
     const consultas = queryClient.getQueryCache().getAll().map((q) => ({ queryKey: q.queryKey, data: q.state.data }));
     return filtrarPelaConfianca(extrairArquivosDasConsultas(consultas), aparelhoConfiavel);
   }, [queryClient, aparelhoConfiavel]);
@@ -124,6 +126,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
       emAndamento.current = true;
       setSincronizando(true);
       try {
+        // Login encerrado à distância ou vencido: o banco não entrega nem recebe mais nada deste aparelho.
+        if (!(await conferirLogin())) return;
         // Primeiro o que foi feito sem internet; se falhar, não busca de novo (apagaria da tela o que ainda espera envio).
         if (!(await enviarPendentes())) return;
         if (recarregarTudo) await apagarTodosOsArquivos();
@@ -156,7 +160,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         emAndamento.current = false;
       }
     },
-    [queryClient, desejadosNoCache, aquecerIcones, atualizarEstatisticas, enviarPendentes]
+    [queryClient, desejadosNoCache, aquecerIcones, atualizarEstatisticas, enviarPendentes, conferirLogin]
   );
 
   const definirAparelhoConfiavel = useCallback(
@@ -167,9 +171,10 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
         await removerArquivos(idsConfidenciais((await versoesGuardadas()).keys()));
         await atualizarEstatisticas();
       }
+      void conferirLogin({ agora: true });
       // Ao marcar, a sincronização que roda com a mudança (efeito abaixo) baixa os arquivos.
     },
-    [atualizarEstatisticas]
+    [atualizarEstatisticas, conferirLogin]
   );
 
   const apagar = useCallback(async () => {

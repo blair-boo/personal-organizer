@@ -558,3 +558,21 @@ export interface EsquemaPersonalizado {
   claro: Record<string, string>;
   escuro: Record<string, string>;
 }
+
+/** Aparelho em que este login foi usado (Settings > App). Vem de listar_aparelhos(). */
+export interface Aparelho {
+  id: string;
+  /** null = sessão aberta por uma versão antiga do app, que não registrava o aparelho. */
+  nome: string | null;
+  tipo: string | null;
+  /** User agent, só nas sessões sem registro. */
+  navegador: string | null;
+  lembrado: boolean;
+  confiavel: boolean;
+  entrou_em: string;
+  ultimo_uso: string;
+  dados_apagados_em: string | null;
+  logado: boolean;
+  atual: boolean;
+  registrado: boolean;
+}

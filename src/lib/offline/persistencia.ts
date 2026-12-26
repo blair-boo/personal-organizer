@@ -1,6 +1,7 @@
 import { del, get, set } from 'idb-keyval';
 import type { Query } from '@tanstack/react-query';
 import type { PersistedClient, Persister } from '@tanstack/react-query-persist-client';
+import { loginTemporario } from '../loginDoAparelho';
 
 /**
  * Consultas que ficam guardadas no aparelho pra o app abrir sem internet:
@@ -91,11 +92,11 @@ export function chaveFicaOffline(queryKey: readonly unknown[]): boolean {
 /**
  * Guarda o cache do react-query no IndexedDB. Nada de JSON: o IndexedDB copia
  * Map e Date como são, e algumas consultas (item_tags, tarefa_classificacoes)
- * devolvem Map.
+ * devolvem Map. Com o login não lembrado, nada é gravado.
  */
 export function criarPersisterIdb(): Persister {
   return {
-    persistClient: (cliente: PersistedClient) => set(CHAVE_IDB, cliente),
+    persistClient: (cliente: PersistedClient) => (loginTemporario() ? undefined : set(CHAVE_IDB, cliente)),
     restoreClient: () => get<PersistedClient>(CHAVE_IDB),
     removeClient: () => del(CHAVE_IDB),
   };
