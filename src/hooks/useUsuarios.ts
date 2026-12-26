@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { chamarGerenciarUsuarios } from '../lib/gerenciarUsuarios';
 import { supabase } from '../lib/supabaseClient';
 import { useMeuPerfil } from './usePermissoes';
 import type { PapelUsuario, Perfil } from '../types';
@@ -62,18 +63,6 @@ export interface ResultadoConvite {
   enviado: boolean;
   link?: string;
   motivo?: string;
-}
-
-async function chamarGerenciarUsuarios<T>(corpo: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('gerenciar-usuarios', { body: corpo });
-  if (error) {
-    // Erro HTTP da função: a mensagem útil vem no corpo da resposta.
-    const resposta = (error as { context?: Response }).context;
-    const detalhe = resposta ? await resposta.json().catch(() => null) : null;
-    throw new Error((detalhe as { erro?: string } | null)?.erro ?? error.message);
-  }
-  if (data?.erro) throw new Error(data.erro as string);
-  return data as T;
 }
 
 /** Cria o login e manda o convite. O perfil já aparece na lista antes de a pessoa aceitar. */

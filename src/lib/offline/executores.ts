@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient';
+import { chamarGerenciarUsuarios } from '../gerenciarUsuarios';
 import { enviarArquivo, removerArquivos } from '../storage';
 import { resumoDoHistorico } from '../historicoTarefa';
 import type { HistoricoTarefa } from '../../types';
@@ -262,11 +263,27 @@ async function removerArquivosDasPessoas(pessoaIds: string[]): Promise<void> {
   await removerArquivos(BUCKET_STORAGE, (vistos as { arquivo_url: string | null }[]).flatMap((v) => (v.arquivo_url ? [v.arquivo_url] : [])));
 }
 
+/**
+ * Os documentos de quem tem login só a própria pessoa enxerga: a exclusão dela (só do admin) roda na edge
+ * function, que apaga os arquivos e a pessoa. Quem não tem login sai por aqui mesmo.
+ */
+async function excluirPessoas(ids: string[]): Promise<void> {
+  const { data, error } = await supabase.from('documentos_pessoas').select('id, usuario_id').in('id', ids);
+  if (error) throw error;
+  const comLogin = (data as { id: string; usuario_id: string | null }[]).filter((p) => p.usuario_id).map((p) => p.id);
+  for (const pessoaId of comLogin) await chamarGerenciarUsuarios({ acao: 'excluir_pessoa', pessoaId });
+  const semLogin = ids.filter((id) => !comLogin.includes(id));
+  if (semLogin.length === 0) return;
+  await removerArquivosDasPessoas(semLogin);
+  const { error: erroExcluir } = await supabase.from('documentos_pessoas').delete().in('id', semLogin);
+  if (erroExcluir) throw erroExcluir;
+}
+
 export async function executarExcluirLinhas({ tabela, ids }: ExcluirLinhasDados): Promise<void> {
   if (ids.length === 0) return;
   // Os arquivos saem antes das linhas: a permissão de apagar no bucket depende de o documento existir.
   if (tabela === 'documentos') await removerArquivosDosDocumentos(ids);
-  if (tabela === 'documentos_pessoas') await removerArquivosDasPessoas(ids);
+  if (tabela === 'documentos_pessoas') return excluirPessoas(ids);
   const { error } = await supabase.from(tabela).delete().in('id', ids);
   if (error) throw error;
 }

@@ -37,7 +37,8 @@ export function AdicionarPessoaModal({ pessoas, onCriada, onFechar }: { pessoas:
   const [salvando, setSalvando] = useState(false);
   const [semEmail, setSemEmail] = useState<{ convite: ResultadoConvite; pessoa: PessoaDocumentos } | null>(null);
 
-  const livres = perfis.filter((p) => !pessoas.some((x) => x.usuario_id === p.usuario_id));
+  const donoDoLogin = (usuarioId: string) => pessoas.find((p) => p.usuario_id === usuarioId)?.nome;
+  const temLigado = perfis.some((p) => donoDoLogin(p.usuario_id));
   const loginInvalido = usaApp && login === CONVIDAR && !emailValido(email);
   const temEmComum = modelos.some((m) => modeloPorChave(m).emComum);
   const primeiroNome = nome.trim();
@@ -133,13 +134,17 @@ export function AdicionarPessoaModal({ pessoas, onCriada, onFechar }: { pessoas:
               Login
               <select value={login} onChange={(e) => setLogin(e.target.value)}>
                 <option value={CONVIDAR}>Convidar por e-mail</option>
-                {livres.map((p) => (
-                  <option key={p.usuario_id} value={p.usuario_id}>
-                    {p.email}
-                  </option>
-                ))}
+                {perfis.map((p) => {
+                  const dono = donoDoLogin(p.usuario_id);
+                  return (
+                    <option key={p.usuario_id} value={p.usuario_id} disabled={!!dono}>
+                      {dono ? `${p.email} (já é de ${dono})` : p.email}
+                    </option>
+                  );
+                })}
               </select>
             </label>
+            {temLigado && <p className="conta-detalhe">Login desativado já é de alguém. Para usar em outra pessoa, tire o vínculo em Settings &gt; Usuários &gt; Logins.</p>}
             {login === CONVIDAR && (
               <label>
                 E-mail

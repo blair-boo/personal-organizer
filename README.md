@@ -169,6 +169,7 @@ Aceitam alterações sem internet: Storage (caixas, itens, observações, tags e
 - **Documentos em comum:** certidão de casamento, pactos e o que mais for de duas ou mais pessoas ficam em `documentos.participantes` (e `pessoa_id` vazio). Entraram no lugar do cadastro "Casal".
 - **Vistos:** ficam dentro do passaporte na tela, mas são da pessoa (`documentos_vistos`), então trocar o passaporte não os apaga. Cada um tem validade, aviso e anexo, e aparece no Hoje e no calendário.
 - **Campos:** tocar num campo copia o conteúdo. O ícone de editar, no fim do documento aberto, libera o nome e todos os campos de uma vez e deixa excluir o anexo sem perder o que está preenchido. A lixeira ao lado da busca mostra as caixas de seleção, e o salvar pergunta antes de excluir os marcados, com os arquivos deles.
+- **Excluir pessoa:** apaga documentos, vistos e arquivos dela. Se ela tem login, quem faz é a edge function `gerenciar-usuarios` (ação `excluir_pessoa`, só admin), porque nem o admin enxerga os documentos de quem tem login.
 - **Login:** `documentos_pessoas.usuario_id` liga a pessoa ao login dela. Ao ligar, os documentos passam a ser só dela; ao tirar, voltam a ser da família.
 
 ## Leitor de documentos
